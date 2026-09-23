@@ -52,9 +52,24 @@ export class PushService {
     if (yearGroupId === null) {
       await this.supabase.client.from('user_preferences').delete().eq('user_id', userId);
     } else {
-      await this.supabase.client
+      const { data } = await this.supabase.client
         .from('user_preferences')
-        .upsert({ user_id: userId, year_group_id: yearGroupId }, { onConflict: 'user_id' });
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (data) {
+        const { error } = await this.supabase.client
+          .from('user_preferences')
+          .update({ year_group_id: yearGroupId })
+          .eq('user_id', userId);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await this.supabase.client
+          .from('user_preferences')
+          .insert({ user_id: userId, year_group_id: yearGroupId });
+        if (error) throw new Error(error.message);
+      }
     }
   }
 
