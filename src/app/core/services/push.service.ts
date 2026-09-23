@@ -27,17 +27,26 @@ export class PushService {
         throw new Error('Invalid subscription object returned from browser.');
       }
       
-      // Store in Supabase
-      const { error } = await this.supabase.client
+      // Check if this exact subscription endpoint is already stored.
+      // We can't rely on upsert here because RLS blocks it when the conflicting row
+      // isn't visible via the policy's USING clause, causing a 409.
+      const { data: existing } = await this.supabase.client
         .from('push_subscriptions')
-        .upsert({
-          user_id: userId,
-          endpoint: subJSON.endpoint,
-          p256dh: subJSON.keys['p256dh'],
-          auth: subJSON.keys['auth']
-        }, { onConflict: 'endpoint' });
-        
-      if (error) throw error;
+        .select('id')
+        .eq('endpoint', subJSON.endpoint)
+        .maybeSingle();
+
+      if (!existing) {
+        const { error } = await this.supabase.client
+          .from('push_subscriptions')
+          .insert({
+            user_id: userId,
+            endpoint: subJSON.endpoint,
+            p256dh: subJSON.keys['p256dh'],
+            auth: subJSON.keys['auth']
+          });
+        if (error) throw error;
+      }
       return true;
     } catch (err) {
       console.error('Failed to subscribe to push notifications:', err);
