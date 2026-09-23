@@ -30,17 +30,14 @@ export class PushService {
       // Store in Supabase
       const { error } = await this.supabase.client
         .from('push_subscriptions')
-        .insert({
+        .upsert({
           user_id: userId,
           endpoint: subJSON.endpoint,
           p256dh: subJSON.keys['p256dh'],
           auth: subJSON.keys['auth']
-        });
+        }, { onConflict: 'endpoint' });
         
-      if (error) {
-        // If the endpoint already exists (error code 23505), that's fine.
-        if (error.code !== '23505') throw error;
-      }
+      if (error) throw error;
       return true;
     } catch (err) {
       console.error('Failed to subscribe to push notifications:', err);
