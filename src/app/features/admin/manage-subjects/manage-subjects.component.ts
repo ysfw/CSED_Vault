@@ -29,14 +29,39 @@ export class ManageSubjectsComponent implements OnInit {
 
   // Filtering state
   searchQuery = '';
-  filterYgId = '';
-  showElectives = true;
+  
+  get filterYearLabel() { return this._filterYearLabel; }
+  set filterYearLabel(val: string) {
+    this._filterYearLabel = val;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('csed_vault_admin_year', val);
+  }
+  private _filterYearLabel = typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_admin_year') || '' : '';
+
+  get filterSemester() { return this._filterSemester; }
+  set filterSemester(val: string) {
+    this._filterSemester = val;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('csed_vault_admin_semester', val);
+  }
+  private _filterSemester = typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_admin_semester') || '' : '';
+
+  get showElectives() { return this._showElectives; }
+  set showElectives(val: boolean) {
+    this._showElectives = val;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('csed_vault_admin_electives', String(val));
+  }
+  private _showElectives = typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_admin_electives') !== 'false' : true;
 
   get filteredSubjects(): Subject[] {
     let list = this.subjects;
-    if (this.filterYgId) {
-      list = list.filter(s => s.year_groups?.some(yg => yg.id === this.filterYgId));
+    
+    if (this.filterYearLabel || this.filterSemester) {
+      const semester = this.filterSemester ? parseInt(this.filterSemester, 10) : null;
+      list = list.filter(s => s.year_groups?.some(yg => 
+        (!this.filterYearLabel || yg.label === this.filterYearLabel) &&
+        (semester === null || yg.semester === semester)
+      ));
     }
+    
     if (!this.showElectives) {
       list = list.filter(s => !s.is_elective);
     }
@@ -45,6 +70,18 @@ export class ManageSubjectsComponent implements OnInit {
       list = list.filter(s => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
     }
     return list;
+  }
+
+  get uniqueYearLabels(): string[] {
+    const labels = new Set<string>();
+    for (const yg of this.yearGroups) {
+      labels.add(yg.label);
+    }
+    return Array.from(labels).sort((a, b) => {
+      const ygA = this.yearGroups.find(y => y.label === a)!;
+      const ygB = this.yearGroups.find(y => y.label === b)!;
+      return ygA.order_index - ygB.order_index;
+    });
   }
 
   // Year group panel state

@@ -113,11 +113,18 @@
         <!-- Subjects list -->
         <div class="subjects-admin-filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;">
           <input type="text" class="form-input" placeholder="Search subjects..." [(ngModel)]="searchQuery" style="flex: 1; min-width: 200px;" />
-          <select class="form-input" [(ngModel)]="filterYgId" style="width: auto;">
-            <option value="">All Year Groups</option>
-            @for (yg of yearGroups; track yg.id) {
-              <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
+          
+          <select class="form-input" [(ngModel)]="filterYearLabel" style="width: auto;">
+            <option value="">All Years</option>
+            @for (label of uniqueYearLabels; track label) {
+              <option [value]="label">{{ label }}</option>
             }
+          </select>
+
+          <select class="form-input" [(ngModel)]="filterSemester" style="width: auto;">
+            <option value="">All Semesters</option>
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
           </select>
           <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
             <input type="checkbox" [(ngModel)]="showElectives" style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" />

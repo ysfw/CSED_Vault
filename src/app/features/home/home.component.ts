@@ -20,22 +20,35 @@ export class HomeComponent implements OnInit {
   readonly yearGroups = signal<YearGroup[]>([]);
   readonly loading = signal(true);
   readonly heroVisible = signal(false);
-  readonly activeYearGroupId = signal<string | null>(null);
+  readonly activeYearLabel = signal<string>(typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_home_year') || '' : '');
+  readonly activeSemester = signal<number | null>(
+    typeof localStorage !== 'undefined' && localStorage.getItem('csed_vault_home_semester')
+      ? parseInt(localStorage.getItem('csed_vault_home_semester')!, 10)
+      : null
+  );
 
   readonly searchQuery = signal('');
-  readonly showElectives = signal(false);
+  readonly showElectives = signal<boolean>(
+    typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_home_electives') === 'true' : false
+  );
 
   /** Subjects filtered by the active year group chip, search query, and electives toggle. */
   readonly filteredSubjects = computed(() => {
-    const active = this.activeYearGroupId();
+    const yearLabel = this.activeYearLabel();
+    const semester = this.activeSemester();
     const query = this.searchQuery().toLowerCase().trim();
     const showEl = this.showElectives();
     
     let filtered = this.subjects();
     
-    // 1. Filter by year group
-    if (active !== null) {
-      filtered = filtered.filter(s => s.year_groups?.some(yg => yg.id === active));
+    // 1. Filter by year and semester
+    if (yearLabel || semester !== null) {
+      filtered = filtered.filter(s => 
+        s.year_groups?.some(yg => 
+          (!yearLabel || yg.label === yearLabel) && 
+          (semester === null || yg.semester === semester)
+        )
+      );
     }
     
     // 2. Filter out electives if toggle is off
@@ -56,10 +69,30 @@ export class HomeComponent implements OnInit {
 
   /** Label of the currently active year group filter (for heading). */
   readonly activeYearGroupLabel = computed(() => {
-    const id = this.activeYearGroupId();
-    if (!id) return '';
-    const yg = this.yearGroups().find(y => y.id === id);
-    return yg ? `${yg.label} (Semester ${yg.semester})` : '';
+    const yearLabel = this.activeYearLabel();
+    const semester = this.activeSemester();
+    
+    if (!yearLabel && semester === null) return '';
+    
+    let res = yearLabel || 'All Years';
+    if (semester !== null) {
+      res += ` (Semester ${semester})`;
+    }
+    return res;
+  });
+
+  /** Unique year labels extracted from the year groups. */
+  readonly uniqueYearLabels = computed(() => {
+    const labels = new Set<string>();
+    for (const yg of this.yearGroups()) {
+      labels.add(yg.label);
+    }
+    // Sort by checking the order_index of the first match
+    return Array.from(labels).sort((a, b) => {
+      const ygA = this.yearGroups().find(y => y.label === a)!;
+      const ygB = this.yearGroups().find(y => y.label === b)!;
+      return ygA.order_index - ygB.order_index;
+    });
   });
 
   constructor(
@@ -72,13 +105,25 @@ export class HomeComponent implements OnInit {
     this.loadData();
   }
 
-  setFilter(yearGroupId: string | null): void {
-    this.activeYearGroupId.set(yearGroupId);
+  onYearChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value;
+    this.activeYearLabel.set(val);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('csed_vault_home_year', val);
+    }
   }
 
-  onFilterChange(event: Event): void {
+  onSemesterChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value;
-    this.setFilter(val || null);
+    const num = val ? parseInt(val, 10) : null;
+    this.activeSemester.set(num);
+    if (typeof localStorage !== 'undefined') {
+      if (num === null) {
+        localStorage.removeItem('csed_vault_home_semester');
+      } else {
+        localStorage.setItem('csed_vault_home_semester', val);
+      }
+    }
   }
 
   onSearchInput(event: Event): void {
@@ -87,7 +132,13 @@ export class HomeComponent implements OnInit {
   }
 
   toggleElectives(): void {
-    this.showElectives.update(v => !v);
+    this.showElectives.update(v => {
+      const newVal = !v;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('csed_vault_home_electives', String(newVal));
+      }
+      return newVal;
+    });
   }
 
   private async loadData(): Promise<void> {
