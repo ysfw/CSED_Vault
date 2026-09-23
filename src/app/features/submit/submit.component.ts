@@ -5,7 +5,8 @@ import { SubjectsService } from '../../core/services/subjects.service';
 import { PostsService } from '../../core/services/posts.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { Subject, Unit, PostType, SubmitPostPayload } from '../../core/models/types';
+import { AnonymousPostsService } from '../../core/services/anonymous-posts.service';
+import { Subject, Unit, Post, PostType, SubmitPostPayload } from '../../core/models/types';
 
 /**
  * SubmitComponent — smart post submission form.
@@ -53,6 +54,7 @@ export class SubmitComponent implements OnInit {
     private readonly postsService: PostsService,
     private readonly auth: AuthService,
     private readonly toast: ToastService,
+    private readonly anonPosts: AnonymousPostsService,
     private readonly route: ActivatedRoute,
     private readonly cdr: ChangeDetectorRef,
   ) {}
@@ -143,7 +145,34 @@ export class SubmitComponent implements OnInit {
         anonymous:  this.formData.anonymous,
       };
 
-      await this.postsService.submitPost(payload);
+      const postId = await this.postsService.submitPost(payload);
+
+      // If submitted anonymously, cache the post locally so it appears in "My Posts"
+      // on this device only — it is never linked to the user server-side.
+      if (payload.anonymous) {
+        const selectedSubject = this.subjects.find(s => s.id === payload.subject_id);
+        const selectedUnit    = this.units.find(u => u.id === payload.unit_id);
+
+        const cachedPost: Post = {
+          id:           postId,
+          subject_id:   payload.subject_id,
+          unit_id:      payload.unit_id ?? null,
+          type:         payload.type,
+          title:        payload.title,
+          blurb:        payload.blurb,
+          url:          payload.url ?? null,
+          link_title:   null,
+          thumbnail_url: null,
+          submitter_id: null,
+          upvotes:      0,
+          downvotes:    0,
+          status:       'pending',
+          created_at:   new Date().toISOString(),
+          // Populated fields for display
+          unit: selectedUnit ? { id: selectedUnit.id, subject_id: payload.subject_id, title: selectedUnit.title, order_index: selectedUnit.order_index, created_at: '' } : null,
+        };
+        this.anonPosts.save(cachedPost);
+      }
 
       this.isSuccess = true;
       this.cdr.detectChanges();

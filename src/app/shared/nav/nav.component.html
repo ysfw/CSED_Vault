@@ -33,6 +33,9 @@
             <a routerLink="/submit" class="btn btn-primary btn-sm" id="nav-submit-btn">
               + Share Resource
             </a>
+            <a routerLink="/my-posts" class="btn btn-ghost btn-sm" id="nav-my-posts-btn" title="My Posts">
+              My Posts
+            </a>
             <a routerLink="/settings" class="btn btn-ghost btn-sm" id="nav-settings-btn" title="Settings">
               Settings
             </a>
@@ -79,6 +82,9 @@
             @if (auth.isAuthenticated$ | async) {
               <a routerLink="/submit" class="btn btn-primary" (click)="closeMenu()" id="mobile-submit-btn">
                 + Share Resource
+              </a>
+              <a routerLink="/my-posts" class="btn btn-ghost" (click)="closeMenu()" id="mobile-my-posts-btn">
+                My Posts
               </a>
               <a routerLink="/settings" class="btn btn-ghost" (click)="closeMenu()" id="mobile-settings-btn">
                 Settings

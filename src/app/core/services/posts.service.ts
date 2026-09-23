@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { AuthService } from './auth.service';
+import { AnonymousPostsService } from './anonymous-posts.service';
 import { Post, SubmitPostPayload, VoteValue, LeaderboardEntry } from '../models/types';
 
 /**
@@ -13,6 +14,7 @@ export class PostsService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly auth: AuthService,
+    private readonly anonPosts: AnonymousPostsService,
   ) {}
 
   /** Fetch all visible posts for a subject (with optional unit filter). */
@@ -53,12 +55,18 @@ export class PostsService {
   }
 
   /** Submit a new post. Anonymity is enforced here: if anonymous is true,
-   *  submitter_id is omitted entirely — not stored anywhere. */
-  async submitPost(payload: SubmitPostPayload): Promise<void> {
+   *  submitter_id is omitted entirely — not stored anywhere.
+   *  Returns the post ID (pre-generated client-side) so the caller can cache
+   *  anonymous posts locally without needing a SELECT after insert. */
+  async submitPost(payload: SubmitPostPayload): Promise<string> {
     const user = this.auth.currentUser;
     if (!user) throw new Error('[PostsService] User must be authenticated to submit a post.');
 
+    // Pre-generate the UUID client-side so we know the ID without a follow-up SELECT.
+    const id = crypto.randomUUID();
+
     const record: Record<string, unknown> = {
+      id,
       subject_id:  payload.subject_id,
       unit_id:     payload.unit_id,
       type:        payload.type,
@@ -79,6 +87,7 @@ export class PostsService {
       .insert(record);
 
     if (error) throw new Error(`[PostsService] submitPost: ${error.message}`);
+    return id;
   }
 
   /**
@@ -151,6 +160,38 @@ export class PostsService {
 
     if (error) throw new Error(`[PostsService] rejectPost: ${error.message}`);
   }
+
+  /**
+   * Fetch posts authored by the currently logged-in user.
+   * Also merges any locally-cached anonymous posts (stored client-side only).
+   */
+  async getMyPosts(): Promise<Post[]> {
+    const user = this.auth.currentUser;
+    if (!user) return [];
+
+    const { data, error } = await this.supabase.client
+      .from('posts')
+      .select(`
+        *,
+        subject:subjects ( id, name, code ),
+        unit:units ( id, title, order_index )
+      `)
+      .eq('submitter_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[PostsService] getMyPosts error:', error.message);
+      return [];
+    }
+    
+    const serverPosts = (data ?? []) as Post[];
+    const enriched = await this.enrichWithProfiles(serverPosts);
+
+    // Merge with locally-cached anonymous posts (client-side only).
+    // Posts that have since been approved will be evicted from the local cache automatically.
+    return this.anonPosts.merge(enriched);
+  }
+
 
   /**
    * Approve a post from the pending queue (moderator/admin only).

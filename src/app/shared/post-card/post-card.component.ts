@@ -1,4 +1,5 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { Post, VoteValue } from '../../core/models/types';
 
 /**
@@ -9,13 +10,14 @@ import { Post, VoteValue } from '../../core/models/types';
 @Component({
   selector: 'app-post-card',
   standalone: true,
-  imports: [],
+  imports: [CommonModule],
   templateUrl: './post-card.component.html',
   styleUrl: './post-card.component.css',
 })
 export class PostCardComponent {
   @Input({ required: true }) post!: Post;
   @Input() isModerator = false;
+  @Input() showStatus = false;
 
   @Output() voted   = new EventEmitter<VoteValue>();
   @Output() deleted = new EventEmitter<void>();

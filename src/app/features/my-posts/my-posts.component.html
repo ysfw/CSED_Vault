@@ -1,0 +1,36 @@
+<div class="my-posts-page">
+  <div class="container">
+    <div class="header">
+      <h1 class="title">My Posts</h1>
+      <p class="subtitle">View and manage your contributed resources and tips.</p>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p style="color: var(--color-text-muted); margin-top: 1rem;">Loading your posts…</p>
+      </div>
+    } @else if (error) {
+      <div class="empty-state">
+        <p style="color: #ef4444;">{{ error }}</p>
+      </div>
+    } @else if (posts.length === 0) {
+      <div class="empty-state">
+        <p>You haven't submitted any posts yet.</p>
+        <a routerLink="/submit" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">
+          Share a Resource
+        </a>
+      </div>
+    } @else {
+      <div class="posts-list">
+        @for (post of posts; track post.id) {
+          <app-post-card
+            [post]="post"
+            [showStatus]="true"
+            (deleted)="handlePostDeleted(post.id)"
+          ></app-post-card>
+        }
+      </div>
+    }
+  </div>
+</div>

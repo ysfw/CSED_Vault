@@ -25,6 +25,12 @@ export const routes: Routes = [
       import('./features/leaderboard/leaderboard.component').then(m => m.LeaderboardComponent),
   },
   {
+    path: 'my-posts',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/my-posts/my-posts.component').then(m => m.MyPostsComponent),
+  },
+  {
     path: 'settings',
     canActivate: [authGuard],
     loadComponent: () =>
