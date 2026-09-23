@@ -125,7 +125,7 @@
                   class="form-input"
                   placeholder="https://…"
                   [(ngModel)]="formData.url"
-                  maxlength="100"
+                  maxlength="2000"
                   [class.error]="submitted && formData.type === 'resource' && !formData.url"
                 />
                 @if (submitted && formData.type === 'resource' && !formData.url) {
@@ -170,14 +170,14 @@
                 [placeholder]="blurbPlaceholder"
                 [(ngModel)]="formData.blurb"
                 required
-                maxlength="100"
+                maxlength="2000"
                 [class.error]="submitted && !formData.blurb"
               ></textarea>
               <div style="display: flex; justify-content: space-between; margin-top: 0.25rem;">
                 @if (submitted && !formData.blurb) {
                   <span class="form-error">Please write a short description of why this is useful.</span>
                 } @else { <span></span> }
-                <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ formData.blurb.length }}/100</span>
+                <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ formData.blurb.length }}/2000</span>
               </div>
             </div>
 
