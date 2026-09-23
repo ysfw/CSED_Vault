@@ -36,33 +36,36 @@ serve(async (req) => {
     const post = payload.record
     const subjectId = post.subject_id
 
-    // 1. Get year_groups associated with this subject
-    const { data: ygData, error: ygErr } = await supabase
+    // 1. Get year_groups associated with this subject (may be empty for some subjects)
+    const { data: ygData } = await supabase
       .from('subject_year_groups')
       .select('year_group_id')
       .eq('subject_id', subjectId)
 
-    if (ygErr || !ygData || ygData.length === 0) {
-      return new Response('No year groups for subject', { headers: corsHeaders, status: 200 })
-    }
-    const yearGroupIds = ygData.map(r => r.year_group_id)
+    const yearGroupIds = (ygData ?? []).map(r => r.year_group_id)
 
-    // 2. Get users who track ANY of these year groups
-    const { data: prefData, error: prefErr } = await supabase
-      .from('user_preferences')
-      .select('user_id')
-      .in('year_group_id', yearGroupIds)
-
-    if (prefErr || !prefData || prefData.length === 0) {
-      return new Response('No users tracking these year groups', { headers: corsHeaders, status: 200 })
+    // 2. Get target users:
+    //    - If the subject is mapped to year groups → only notify users tracking those groups
+    //    - If not mapped → notify ALL subscribed users (fallback so no notification is silently lost)
+    let userIds: string[]
+    if (yearGroupIds.length > 0) {
+      const { data: prefData } = await supabase
+        .from('user_preferences')
+        .select('user_id')
+        .in('year_group_id', yearGroupIds)
+      userIds = (prefData ?? []).map(r => r.user_id)
+    } else {
+      // Subject has no year group — broadcast to all subscribers
+      const { data: allSubs } = await supabase
+        .from('push_subscriptions')
+        .select('user_id')
+      userIds = (allSubs ?? []).map(r => r.user_id)
     }
-    const userIds = prefData.map(r => r.user_id)
 
-    // 3. Exclude the post's author (if not anonymous) so they don't notify themselves
-    let targetUserIds = userIds
-    if (post.submitter_id) {
-      targetUserIds = targetUserIds.filter(id => id !== post.submitter_id)
-    }
+    // 3. Exclude no one — authors receive approval notifications as confirmation
+    //    that their submission was accepted. In a multi-user scenario this is
+    //    also useful to validate the notification pipeline.
+    const targetUserIds = userIds
 
     if (targetUserIds.length === 0) {
       return new Response('No users to notify', { headers: corsHeaders, status: 200 })

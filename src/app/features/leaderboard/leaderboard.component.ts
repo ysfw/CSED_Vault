@@ -66,7 +66,7 @@ export class LeaderboardComponent implements OnInit {
     try {
       const result = await this.supabase.client
         .from('leaderboard_profiles')
-        .select('user_id, email, full_name, avatar_url')
+        .select('user_id, full_name, avatar_url')
         .in('user_id', ids);
       profiles = result.data as any[] | null;
     } catch {
@@ -82,7 +82,6 @@ export class LeaderboardComponent implements OnInit {
       const profile = profileMap.get(e.submitter_id);
       return {
         ...e,
-        email: profile?.email,
         full_name: profile?.full_name,
         avatar_url: profile?.avatar_url,
       };

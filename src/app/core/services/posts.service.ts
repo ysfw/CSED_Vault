@@ -281,7 +281,7 @@ export class PostsService {
     try {
       const { data } = await this.supabase.client
         .from('leaderboard_profiles')
-        .select('user_id, email, full_name, avatar_url')
+        .select('user_id, full_name, avatar_url')
         .in('user_id', submitterIds);
       profiles = data as any[] | null;
     } catch {
