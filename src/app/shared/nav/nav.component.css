@@ -217,3 +217,7 @@
       font-size: var(--text-sm);
       font-weight: 500;
     }
+
+    .mobile-theme-toggle:hover {
+      transform: none; /* Override the desktop rotate animation */
+    }
