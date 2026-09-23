@@ -187,6 +187,18 @@ export class PostsService {
     const serverPosts = (data ?? []) as Post[];
     const enriched = await this.enrichWithProfiles(serverPosts);
 
+    // Sync the status of locally-cached anonymous posts via the DB function.
+    // This lets us show "Rejected" instead of stale "Pending" badges.
+    const cachedIds = this.anonPosts.getCachedIds();
+    if (cachedIds.length > 0) {
+      const { data: statuses } = await this.supabase.client
+        .rpc('get_post_statuses', { post_ids: cachedIds });
+
+      if (statuses && statuses.length > 0) {
+        this.anonPosts.updateStatuses(statuses as { id: string; status: string }[]);
+      }
+    }
+
     // Merge with locally-cached anonymous posts (client-side only).
     // Posts that have since been approved will be evicted from the local cache automatically.
     return this.anonPosts.merge(enriched);

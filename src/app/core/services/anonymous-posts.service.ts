@@ -54,11 +54,37 @@ export class AnonymousPostsService {
     return [...localOnly, ...serverPosts];
   }
 
-  /** Remove specific post IDs from localStorage. */
+  /** Evict a specific post by user action (e.g. dismissed). */
   evict(ids: string[]): void {
     const stored = this.loadAll().filter(p => !ids.includes(p.id));
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+    } catch { /* silent */ }
+  }
+
+  /** Return the IDs of all locally-cached anonymous posts. */
+  getCachedIds(): string[] {
+    return this.loadAll().map(p => p.id);
+  }
+
+  /**
+   * Update the status of locally-cached posts from server-fetched statuses.
+   * All status changes (pending → rejected, pending → approved) are reflected
+   * locally. Anonymous posts are NEVER evicted here because their submitter_id
+   * is NULL — they'll never appear in the server query so we must keep them in
+   * the local cache and update the badge instead.
+   */
+  updateStatuses(updates: { id: string; status: string }[]): void {
+    const stored = this.loadAll();
+
+    const refreshed = stored.map(post => {
+      const update = updates.find(u => u.id === post.id);
+      if (!update) return post;
+      return { ...post, status: update.status as Post['status'] };
+    });
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(refreshed));
     } catch { /* silent */ }
   }
 

@@ -29,6 +29,7 @@
                       class="form-input form-input-inline"
                       [(ngModel)]="editYgLabel"
                       [id]="'edit-yg-' + yg.id"
+                      maxlength="100"
                     />
                     <button class="btn btn-primary btn-sm" (click)="saveYgEdit(yg)" [id]="'save-yg-' + yg.id">Save</button>
                     <button class="btn btn-ghost btn-sm" (click)="cancelYgEdit()" id="cancel-yg-edit">Cancel</button>
@@ -54,6 +55,7 @@
                 placeholder="e.g. Fifth Year — 2025 bylaws"
                 [(ngModel)]="newYgLabel"
                 id="new-yg-input"
+                maxlength="100"
               />
               <select class="form-input" [(ngModel)]="newYgSemester" style="width: auto;">
                 <option [ngValue]="1">Sem 1</option>
@@ -78,17 +80,17 @@
           <div class="add-subject-fields">
             <div class="form-group">
               <label class="form-label" for="new-subject-code">Code</label>
-              <input id="new-subject-code" type="text" class="form-input" placeholder="CS301" [(ngModel)]="newSubject.code" />
+              <input id="new-subject-code" type="text" class="form-input" placeholder="CS301" [(ngModel)]="newSubject.code" maxlength="100" />
             </div>
             <div class="form-group" style="flex: 2">
               <label class="form-label" for="new-subject-name">Name</label>
-              <input id="new-subject-name" type="text" class="form-input" placeholder="Algorithms" [(ngModel)]="newSubject.name" />
+              <input id="new-subject-name" type="text" class="form-input" placeholder="Algorithms" [(ngModel)]="newSubject.name" maxlength="100" />
             </div>
           </div>
           <div class="add-subject-fields">
             <div class="form-group" style="flex: 2">
               <label class="form-label" for="new-subject-desc">Description (optional)</label>
-              <input id="new-subject-desc" type="text" class="form-input" placeholder="Short description…" [(ngModel)]="newSubject.description" />
+              <input id="new-subject-desc" type="text" class="form-input" placeholder="Short description…" [(ngModel)]="newSubject.description" maxlength="100" />
             </div>
             <div class="form-group">
               <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; height: 100%; margin-top: 1.5rem;">
@@ -112,7 +114,7 @@
 
         <!-- Subjects list -->
         <div class="subjects-admin-filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;">
-          <input type="text" class="form-input" placeholder="Search subjects..." [(ngModel)]="searchQuery" style="flex: 1; min-width: 200px;" />
+          <input type="text" class="form-input" placeholder="Search subjects..." [(ngModel)]="searchQuery" maxlength="100" style="flex: 1; min-width: 200px;" />
           
           <select class="form-input" [(ngModel)]="filterYearLabel" style="width: auto;">
             <option value="">All Years</option>
@@ -145,7 +147,7 @@
                 <!-- Subject row -->
                 <div class="subject-admin-row">
                   @if (editingSubjectId === subject.id) {
-                    <input class="form-input form-input-inline" [(ngModel)]="editSubjectName" [id]="'edit-subject-name-' + subject.id" />
+                    <input class="form-input form-input-inline" [(ngModel)]="editSubjectName" [id]="'edit-subject-name-' + subject.id" maxlength="100" />
                     <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--text-sm); margin: 0 0.5rem; cursor: pointer;">
                       <input type="checkbox" [(ngModel)]="editSubjectIsElective" [id]="'edit-subject-elective-' + subject.id" />
                       Elective
@@ -212,7 +214,7 @@
                     @for (unit of getUnits(subject.id); track unit.id) {
                       <div class="unit-admin-row">
                         @if (editingUnitId === unit.id) {
-                          <input class="form-input form-input-inline" [(ngModel)]="editUnitTitle" [id]="'edit-unit-' + unit.id" />
+                          <input class="form-input form-input-inline" [(ngModel)]="editUnitTitle" [id]="'edit-unit-' + unit.id" maxlength="100" />
                           <button class="btn btn-primary btn-sm" (click)="saveUnitEdit(unit)" [id]="'save-unit-' + unit.id">Save</button>
                           <button class="btn btn-ghost btn-sm" (click)="cancelEdit()" [id]="'cancel-unit-edit-' + unit.id">Cancel</button>
                         } @else {
@@ -233,6 +235,7 @@
                         placeholder="New unit title (e.g. Lecture 3 — Sorting)"
                         [(ngModel)]="newUnitTitles[subject.id]"
                         [id]="'new-unit-input-' + subject.id"
+                        maxlength="100"
                       />
                       <button class="btn btn-secondary btn-sm" (click)="addUnit(subject.id)" [id]="'add-unit-btn-' + subject.id">
                         + Add Unit

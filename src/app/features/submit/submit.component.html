@@ -36,6 +36,7 @@
                   (ngModelChange)="onSearchChange()"
                   (focus)="dropdownOpen = true"
                   (blur)="onSubjectBlur()"
+                  maxlength="100"
                   [class.error]="submitted && !formData.subject_id"
                   required
                 />
@@ -124,6 +125,7 @@
                   class="form-input"
                   placeholder="https://…"
                   [(ngModel)]="formData.url"
+                  maxlength="100"
                   [class.error]="submitted && formData.type === 'resource' && !formData.url"
                 />
                 @if (submitted && formData.type === 'resource' && !formData.url) {
@@ -144,11 +146,15 @@
                 class="form-input"
                 placeholder="Give your post a clear title"
                 [(ngModel)]="formData.title"
+                maxlength="100"
                 [class.error]="submitted && !formData.title.trim()"
               />
-              @if (submitted && !formData.title.trim()) {
-                <span class="form-error">A title is required.</span>
-              }
+              <div style="display: flex; justify-content: space-between; margin-top: 0.25rem;">
+                @if (submitted && !formData.title.trim()) {
+                  <span class="form-error">A title is required.</span>
+                } @else { <span></span> }
+                <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ formData.title.length }}/100</span>
+              </div>
             </div>
 
             <!-- Blurb -->
@@ -164,11 +170,15 @@
                 [placeholder]="blurbPlaceholder"
                 [(ngModel)]="formData.blurb"
                 required
+                maxlength="100"
                 [class.error]="submitted && !formData.blurb"
               ></textarea>
-              @if (submitted && !formData.blurb) {
-                <span class="form-error">Please write a short description of why this is useful.</span>
-              }
+              <div style="display: flex; justify-content: space-between; margin-top: 0.25rem;">
+                @if (submitted && !formData.blurb) {
+                  <span class="form-error">Please write a short description of why this is useful.</span>
+                } @else { <span></span> }
+                <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ formData.blurb.length }}/100</span>
+              </div>
             </div>
 
             <!-- Anonymous toggle -->
