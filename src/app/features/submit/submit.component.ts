@@ -45,6 +45,8 @@ export class SubmitComponent implements OnInit {
   unitSelection = '';   // 'general' or unit UUID
   submitted  = false;
   submitting = false;
+  isSuccess  = false;
+  redirectCountdown = 5;
 
   constructor(
     private readonly subjectsService: SubjectsService,
@@ -142,16 +144,24 @@ export class SubmitComponent implements OnInit {
       };
 
       await this.postsService.submitPost(payload);
-      this.toast.success('Post submitted! It is now pending moderator approval.');
 
-      // Navigate to the subject page
-      window.location.href = `/subjects/${payload.subject_id}`;
+      this.isSuccess = true;
+      this.cdr.detectChanges();
+
+      const interval = setInterval(() => {
+        this.redirectCountdown--;
+        if (this.redirectCountdown <= 0) {
+          clearInterval(interval);
+          window.location.href = `/subjects/${payload.subject_id}`;
+        }
+        this.cdr.detectChanges();
+      }, 1000);
+
     } catch (err) {
       console.error('[SubmitComponent] Submit failed:', err);
       this.toast.error('Submission failed. Please try again.');
-    } finally {
       this.submitting = false;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 

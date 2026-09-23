@@ -16,9 +16,10 @@
             </p>
           </div>
 
-          <form class="submit-form" (ngSubmit)="handleSubmit()" #submitForm="ngForm" id="submit-post-form" novalidate>
+          @if (!isSuccess) {
+            <form class="submit-form" (ngSubmit)="handleSubmit()" #submitForm="ngForm" id="submit-post-form" novalidate>
 
-            <!-- Step 1: Subject -->
+              <!-- Step 1: Subject -->
             <div class="form-group">
               <label class="form-label" for="subject-search">
                 Subject <span class="required" aria-hidden="true">*</span>
@@ -209,7 +210,34 @@
               }
             </button>
 
-          </form>
+            </form>
+          } @else {
+            <!-- Success State -->
+            <div class="submit-success-state" style="text-align: center; padding: 4rem 2rem; background: var(--color-bg-surface); border-radius: 12px; border: 1px solid var(--color-border); box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+              <div class="success-icon" style="width: 64px; height: 64px; border-radius: 50%; background: rgba(34, 197, 94, 0.1); color: #22c55e; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--color-text-primary);">Post Submitted!</h2>
+              <p style="font-size: 1rem; color: var(--color-text-secondary); line-height: 1.6; max-width: 400px; margin: 0 auto 2rem;">
+                Thank you for contributing! Your post is currently pending moderator approval and will appear on the subject page once reviewed.
+              </p>
+              
+              <div class="redirect-notice" style="font-size: 0.9rem; color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                Redirecting you to the subject page in {{ redirectCountdown }} seconds...
+              </div>
+              
+              <button class="btn btn-secondary" style="margin-top: 1.5rem;" (click)="redirectCountdown = 0">
+                Go Now
+              </button>
+            </div>
+          }
 
         </div>
       </div>
