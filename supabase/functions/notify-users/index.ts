@@ -15,14 +15,22 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    
-    // We need service role key to bypass RLS to read all subscriptions and preferences
+
+    // Service role key bypasses RLS to read all subscriptions and preferences
     const supabase = createClient(supabaseUrl!, supabaseServiceKey!)
 
     const payload = await req.json()
-    // The payload from Postgres webhook on INSERT: { type: 'INSERT', table: 'posts', record: { ... } }
-    if (payload.type !== 'INSERT' || payload.table !== 'posts') {
-      return new Response('Not a post insert', { headers: corsHeaders, status: 200 })
+
+    // Only handle UPDATE events where status just became 'approved'.
+    // The trigger in migration 015 already enforces this, but we double-check here
+    // for safety in case the function is ever called manually or by other webhooks.
+    if (
+      payload.type !== 'UPDATE' ||
+      payload.table !== 'posts' ||
+      payload.record?.status !== 'approved' ||
+      payload.old_record?.status === 'approved'
+    ) {
+      return new Response('Not an approval update — skipping', { headers: corsHeaders, status: 200 })
     }
 
     const post = payload.record
@@ -33,7 +41,7 @@ serve(async (req) => {
       .from('subject_year_groups')
       .select('year_group_id')
       .eq('subject_id', subjectId)
-      
+
     if (ygErr || !ygData || ygData.length === 0) {
       return new Response('No year groups for subject', { headers: corsHeaders, status: 200 })
     }
@@ -44,14 +52,13 @@ serve(async (req) => {
       .from('user_preferences')
       .select('user_id')
       .in('year_group_id', yearGroupIds)
-      
+
     if (prefErr || !prefData || prefData.length === 0) {
       return new Response('No users tracking these year groups', { headers: corsHeaders, status: 200 })
     }
     const userIds = prefData.map(r => r.user_id)
 
-    // 3. Get their push subscriptions (do not send to the author of the post if known, though posts are often anonymous)
-    // If submitter_id exists, we can exclude them.
+    // 3. Exclude the post's author (if not anonymous) so they don't notify themselves
     let targetUserIds = userIds
     if (post.submitter_id) {
       targetUserIds = targetUserIds.filter(id => id !== post.submitter_id)
@@ -70,7 +77,7 @@ serve(async (req) => {
       return new Response('No push subscriptions found', { headers: corsHeaders, status: 200 })
     }
 
-    // 4. Setup Web Push
+    // 4. Setup Web Push VAPID
     const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:admin@csedvault.com'
     const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY')
     const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY')
@@ -81,21 +88,40 @@ serve(async (req) => {
 
     webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
 
-    // Fetch subject name for the notification
-    const { data: subj } = await supabase.from('subjects').select('code, name').eq('id', subjectId).single()
-    const subjectLabel = subj ? `${subj.code} ${subj.name}` : 'A subject'
-    const resourceType = post.type === 'advice' ? 'Some advice' : 'A new resource'
+    // 5. Build the notification payload
+    const { data: subj } = await supabase
+      .from('subjects')
+      .select('code, name')
+      .eq('id', subjectId)
+      .single()
+
+    const subjectLabel = subj ? `${subj.code} – ${subj.name}` : 'A subject'
+    const resourceType = post.type === 'advice' ? 'New advice' : 'New resource'
+    // Deep-link directly to the subject page — clicked notification opens /subjects/<id>
+    const targetUrl = `/subjects/${subjectId}`
 
     const notificationPayload = JSON.stringify({
       notification: {
-        title: `New in ${subjectLabel}`,
-        body: `${resourceType} was just added. Check it out!`,
+        title: `${resourceType} approved in ${subjectLabel}`,
+        body: post.title
+          ? `"${post.title}" is now live. Check it out!`
+          : 'A new post is now live. Check it out!',
         icon: '/assets/logo.png',
-        data: { url: `/subject/${subjectId}` }
+        // Angular Service Worker reads data.onActionClick.default to handle
+        // notification clicks. 'navigateLastFocusedOrOpen' focuses an existing
+        // tab at the URL or opens a new one if none is open.
+        data: {
+          onActionClick: {
+            default: {
+              operation: 'navigateLastFocusedOrOpen',
+              url: targetUrl,
+            }
+          }
+        }
       }
     })
 
-    // 5. Send pushes in parallel
+    // 6. Send pushes in parallel — clean up expired/invalid subscriptions
     const sendPromises = subsData.map(sub => {
       const pushSubscription = {
         endpoint: sub.endpoint,
@@ -105,7 +131,7 @@ serve(async (req) => {
         }
       }
       return webPush.sendNotification(pushSubscription, notificationPayload).catch(async err => {
-        // If the subscription is gone/unsubscribed, delete it from DB
+        // 410 Gone / 404 Not Found means the subscription is no longer valid
         if (err.statusCode === 410 || err.statusCode === 404) {
           await supabase.from('push_subscriptions').delete().eq('id', sub.id)
         }
