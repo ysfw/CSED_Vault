@@ -54,7 +54,7 @@ export class PostsService {
 
   /** Submit a new post. Anonymity is enforced here: if anonymous is true,
    *  submitter_id is omitted entirely — not stored anywhere. */
-  async submitPost(payload: SubmitPostPayload): Promise<Post> {
+  async submitPost(payload: SubmitPostPayload): Promise<void> {
     const user = this.auth.currentUser;
     if (!user) throw new Error('[PostsService] User must be authenticated to submit a post.');
 
@@ -74,14 +74,11 @@ export class PostsService {
       record['link_title'] = payload.link_title ?? null;
     }
 
-    const { data, error } = await this.supabase.client
+    const { error } = await this.supabase.client
       .from('posts')
-      .insert(record)
-      .select()
-      .single();
+      .insert(record);
 
     if (error) throw new Error(`[PostsService] submitPost: ${error.message}`);
-    return data as Post;
   }
 
   /**

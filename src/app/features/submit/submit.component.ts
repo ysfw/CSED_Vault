@@ -141,8 +141,8 @@ export class SubmitComponent implements OnInit {
         anonymous:  this.formData.anonymous,
       };
 
-      const post = await this.postsService.submitPost(payload);
-      this.toast.success('Post submitted! Thanks for contributing.');
+      await this.postsService.submitPost(payload);
+      this.toast.success('Post submitted! It is now pending moderator approval.');
 
       // Navigate to the subject page
       window.location.href = `/subjects/${payload.subject_id}`;
