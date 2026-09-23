@@ -1,0 +1,45 @@
+<div class="admin-page">
+      <div class="container">
+        <div class="admin-layout">
+          <!-- Sidebar -->
+          <aside class="admin-sidebar">
+            <p class="admin-sidebar-label">Moderation</p>
+            <nav>
+              <ul class="admin-nav-list" role="list">
+                <li>
+                  <a
+                    routerLink="/admin/subjects"
+                    routerLinkActive="active"
+                    class="admin-nav-link"
+                    id="admin-nav-subjects"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    Subjects & Units
+                  </a>
+                </li>
+                <li>
+                  <a
+                    routerLink="/admin/flagged"
+                    routerLinkActive="active"
+                    class="admin-nav-link admin-nav-link--danger"
+                    id="admin-nav-flagged"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>
+                    </svg>
+                    Flagged Queue
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          </aside>
+
+          <!-- Main content -->
+          <main class="admin-main">
+            <router-outlet />
+          </main>
+        </div>
+      </div>
+    </div>

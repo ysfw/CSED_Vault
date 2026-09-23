@@ -1,0 +1,180 @@
+<div class="submit-page">
+      <div class="container">
+        <div class="submit-wrapper">
+
+          <!-- Header -->
+          <div class="submit-header">
+            <a routerLink="/" class="back-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+              </svg>
+              Back
+            </a>
+            <h1 class="submit-title">Share with your department</h1>
+            <p class="submit-subtitle">
+              Help future students by sharing what actually helped you.
+            </p>
+          </div>
+
+          <form class="submit-form" (ngSubmit)="handleSubmit()" #submitForm="ngForm" id="submit-post-form" novalidate>
+
+            <!-- Step 1: Subject -->
+            <div class="form-group">
+              <label class="form-label" for="subject-select">
+                Subject <span class="required" aria-hidden="true">*</span>
+              </label>
+              <select
+                id="subject-select"
+                name="subject_id"
+                class="form-select"
+                [(ngModel)]="formData.subject_id"
+                (ngModelChange)="onSubjectChange($event)"
+                required
+                [class.error]="submitted && !formData.subject_id"
+              >
+                <option value="">Select a subject…</option>
+                @for (subject of subjects; track subject.id) {
+                  <option [value]="subject.id">{{ subject.code }} — {{ subject.name }}</option>
+                }
+              </select>
+              @if (submitted && !formData.subject_id) {
+                <span class="form-error">Please select a subject.</span>
+              }
+            </div>
+
+            <!-- Step 2: Unit -->
+            @if (formData.subject_id) {
+              <div class="form-group">
+                <label class="form-label" for="unit-select">
+                  Lecture / Topic <span class="required" aria-hidden="true">*</span>
+                </label>
+                <select
+                  id="unit-select"
+                  name="unit_id"
+                  class="form-select"
+                  [(ngModel)]="unitSelection"
+                  required
+                >
+                  <option value="">Select…</option>
+                  <option value="general">General — not tied to a specific lecture</option>
+                  @for (unit of units; track unit.id) {
+                    <option [value]="unit.id">{{ unit.title }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <!-- Step 3: Type toggle -->
+            <div class="type-toggle-group">
+              <button
+                type="button"
+                class="type-btn"
+                [class.active]="formData.type === 'resource'"
+                (click)="setType('resource')"
+                id="type-resource-btn"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101"/>
+                  <path d="M14.828 5.172a4 4 0 015.656 0l1 1a4 4 0 010 5.656l-4 4a4 4 0 01-5.656 0"/>
+                </svg>
+                Resource
+              </button>
+              <button
+                type="button"
+                class="type-btn"
+                [class.active]="formData.type === 'advice'"
+                (click)="setType('advice')"
+                id="type-advice-btn"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                </svg>
+                Advice / Tip
+              </button>
+            </div>
+
+            <!-- Resource: URL -->
+            @if (formData.type === 'resource') {
+              <div class="form-group">
+                <label class="form-label" for="url-input">
+                  Link <span class="required" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="url-input"
+                  type="url"
+                  name="url"
+                  class="form-input"
+                  placeholder="https://…"
+                  [(ngModel)]="formData.url"
+                  [class.error]="submitted && formData.type === 'resource' && !formData.url"
+                />
+                @if (submitted && formData.type === 'resource' && !formData.url) {
+                  <span class="form-error">A URL is required for resources.</span>
+                }
+              </div>
+            }
+
+            <!-- Blurb -->
+            <div class="form-group">
+              <label class="form-label" for="blurb-input">
+                Why is this useful? <span class="required" aria-hidden="true">*</span>
+              </label>
+              <textarea
+                id="blurb-input"
+                name="blurb"
+                class="form-textarea"
+                rows="3"
+                [placeholder]="blurbPlaceholder"
+                [(ngModel)]="formData.blurb"
+                required
+                [class.error]="submitted && !formData.blurb"
+              ></textarea>
+              @if (submitted && !formData.blurb) {
+                <span class="form-error">Please write a short description of why this is useful.</span>
+              }
+            </div>
+
+            <!-- Anonymous toggle -->
+            <div class="anon-section">
+              <label class="toggle-group" for="anon-toggle">
+                <span class="toggle">
+                  <input
+                    id="anon-toggle"
+                    type="checkbox"
+                    name="anonymous"
+                    [(ngModel)]="formData.anonymous"
+                  />
+                  <span class="toggle-track">
+                    <span class="toggle-thumb"></span>
+                  </span>
+                </span>
+                <span class="anon-label">Post anonymously</span>
+              </label>
+              @if (formData.anonymous) {
+                <p class="anon-warning">
+                  Your name will not be stored anywhere — not even internally. This is permanent and irrevocable.
+                  Anonymous posts don't count toward the leaderboard.
+                </p>
+              }
+            </div>
+
+            <!-- Submit -->
+            <button
+              type="submit"
+              class="btn btn-primary submit-btn"
+              [disabled]="submitting"
+              id="submit-btn"
+            >
+              @if (submitting) {
+                <span class="btn-spinner"></span>
+                Submitting…
+              } @else {
+                Submit
+              }
+            </button>
+
+          </form>
+
+        </div>
+      </div>
+    </div>

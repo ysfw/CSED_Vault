@@ -1,0 +1,215 @@
+<div class="manage-subjects">
+
+      <!-- ── Section 1: Year Groups ──────────────────────────────────────── -->
+      <section class="admin-section">
+        <div class="admin-section-header">
+          <div>
+            <h2 class="admin-section-title">Year Groups</h2>
+            <p class="admin-section-desc">
+              Manage the list of year/bylaws labels. Students see these as filter chips on the home page.
+            </p>
+          </div>
+          <button
+            class="btn btn-ghost btn-sm"
+            (click)="showYearGroups = !showYearGroups"
+            id="toggle-year-groups-btn"
+          >
+            {{ showYearGroups ? 'Hide' : 'Manage' }}
+          </button>
+        </div>
+
+        @if (showYearGroups) {
+          <div class="year-groups-panel card">
+            <!-- Existing year groups -->
+            <div class="year-groups-list">
+              @for (yg of yearGroups; track yg.id) {
+                <div class="yg-row" [id]="'yg-row-' + yg.id">
+                  @if (editingYgId === yg.id) {
+                    <input
+                      class="form-input form-input-inline"
+                      [(ngModel)]="editYgLabel"
+                      [id]="'edit-yg-' + yg.id"
+                    />
+                    <button class="btn btn-primary btn-sm" (click)="saveYgEdit(yg)" [id]="'save-yg-' + yg.id">Save</button>
+                    <button class="btn btn-ghost btn-sm" (click)="cancelYgEdit()" id="cancel-yg-edit">Cancel</button>
+                  } @else {
+                    <span class="yg-label">{{ yg.label }} — Sem {{ yg.semester }}</span>
+                    <div class="yg-actions">
+                      <button class="btn btn-ghost btn-sm" (click)="startYgEdit(yg)" [id]="'edit-yg-btn-' + yg.id">Rename</button>
+                      <button class="btn btn-danger btn-sm" (click)="deleteYg(yg)" [id]="'delete-yg-btn-' + yg.id">Delete</button>
+                    </div>
+                  }
+                </div>
+              }
+              @if (yearGroups.length === 0) {
+                <p class="text-muted" style="font-size: var(--text-sm);">No year groups yet.</p>
+              }
+            </div>
+
+            <!-- Add new year group -->
+            <div class="add-yg-row">
+              <input
+                class="form-input"
+                type="text"
+                placeholder="e.g. Fifth Year — 2025 bylaws"
+                [(ngModel)]="newYgLabel"
+                id="new-yg-input"
+              />
+              <select class="form-input" [(ngModel)]="newYgSemester" style="width: auto;">
+                <option [ngValue]="1">Sem 1</option>
+                <option [ngValue]="2">Sem 2</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" (click)="addYg()" id="add-yg-btn">+ Add</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- ── Section 2: Subjects ─────────────────────────────────────────── -->
+      <section class="admin-section">
+        <h2 class="admin-section-title">Subjects & Units</h2>
+        <p class="admin-section-desc">
+          Add subjects, tag them with year groups, and manage their lecture units.
+        </p>
+
+        <!-- Add subject form -->
+        <div class="card admin-card" id="add-subject-form">
+          <h3 class="card-section-label">Add Subject</h3>
+          <div class="add-subject-fields">
+            <div class="form-group">
+              <label class="form-label" for="new-subject-code">Code</label>
+              <input id="new-subject-code" type="text" class="form-input" placeholder="CS301" [(ngModel)]="newSubject.code" />
+            </div>
+            <div class="form-group" style="flex: 2">
+              <label class="form-label" for="new-subject-name">Name</label>
+              <input id="new-subject-name" type="text" class="form-input" placeholder="Algorithms" [(ngModel)]="newSubject.name" />
+            </div>
+          </div>
+          <div class="add-subject-fields">
+            <div class="form-group" style="flex: 2">
+              <label class="form-label" for="new-subject-desc">Description (optional)</label>
+              <input id="new-subject-desc" type="text" class="form-input" placeholder="Short description…" [(ngModel)]="newSubject.description" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-subject-yg">Years (required, hold Ctrl/Cmd for multiple)</label>
+              <select id="new-subject-yg" class="form-input" [(ngModel)]="newSubjectYgIds" multiple size="4">
+                @for (yg of yearGroups; track yg.id) {
+                  <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
+                }
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" (click)="addSubject()" [disabled]="adding" id="add-subject-btn">
+            {{ adding ? 'Adding…' : '+ Add Subject' }}
+          </button>
+        </div>
+
+        <!-- Subjects list -->
+        <div class="subjects-admin-list">
+          @if (loading) {
+            <div class="skeleton" style="height: 80px; border-radius: 12px;"></div>
+            <div class="skeleton" style="height: 80px; border-radius: 12px;"></div>
+          } @else if (subjects.length === 0) {
+            <p class="text-muted" style="font-size: var(--text-sm);">No subjects yet. Add one above.</p>
+          } @else {
+            @for (subject of subjects; track subject.id) {
+              <div class="subject-admin-item" [id]="'admin-subject-' + subject.id">
+
+                <!-- Subject row -->
+                <div class="subject-admin-row">
+                  @if (editingSubjectId === subject.id) {
+                    <input class="form-input form-input-inline" [(ngModel)]="editSubjectName" [id]="'edit-subject-name-' + subject.id" />
+                    <button class="btn btn-primary btn-sm" (click)="saveSubjectEdit(subject)" [id]="'save-subject-' + subject.id">Save</button>
+                    <button class="btn btn-ghost btn-sm" (click)="cancelEdit()" [id]="'cancel-subject-edit-' + subject.id">Cancel</button>
+                  } @else {
+                    <div class="subject-admin-info">
+                      <span class="subject-code-tag">{{ subject.code }}</span>
+                      <span class="subject-admin-name">{{ subject.name }}</span>
+                      <!-- Inline year group badges -->
+                      @if (subject.year_groups && subject.year_groups.length > 0) {
+                        <div class="subject-yg-badges">
+                          @for (yg of subject.year_groups; track yg.id) {
+                            <span class="yg-badge">{{ yg.label }} (S{{ yg.semester }})</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                    <div class="subject-admin-actions">
+                      <button class="btn btn-ghost btn-sm" (click)="startEditSubject(subject)" [id]="'edit-subject-' + subject.id">Edit</button>
+                      <button class="btn btn-ghost btn-sm" (click)="toggleYgPanel(subject)" [id]="'tag-subject-' + subject.id">
+                        {{ ygPanelSubjectId === subject.id ? 'Done Tagging' : 'Tag Years' }}
+                      </button>
+                      <button class="btn btn-ghost btn-sm" (click)="toggleUnits(subject.id)" [id]="'toggle-units-' + subject.id">
+                        {{ expandedSubjectId === subject.id ? 'Hide Units' : 'Units' }}
+                      </button>
+                      <button class="btn btn-danger btn-sm" (click)="deleteSubject(subject)" [id]="'delete-subject-' + subject.id">Delete</button>
+                    </div>
+                  }
+                </div>
+
+                <!-- Year group tagging panel -->
+                @if (ygPanelSubjectId === subject.id) {
+                  <div class="yg-tagging-panel">
+                    <p class="yg-tagging-label">Tag year groups for <strong>{{ subject.name }}</strong>:</p>
+                    <div class="yg-checkbox-list">
+                      @for (yg of yearGroups; track yg.id) {
+                        <label class="yg-checkbox-row" [for]="'yg-check-' + subject.id + '-' + yg.id">
+                          <input
+                            type="checkbox"
+                            [id]="'yg-check-' + subject.id + '-' + yg.id"
+                            [checked]="isYgSelected(subject.id, yg.id)"
+                            (change)="toggleYgSelection(subject, yg, $event)"
+                          />
+                          <span>{{ yg.label }} (Sem {{ yg.semester }})</span>
+                        </label>
+                      }
+                    </div>
+                    <button
+                      class="btn btn-primary btn-sm"
+                      (click)="saveYgTags(subject)"
+                      [id]="'save-yg-tags-' + subject.id"
+                    >Save Tags</button>
+                  </div>
+                }
+
+                <!-- Units (expandable) -->
+                @if (expandedSubjectId === subject.id) {
+                  <div class="units-admin-section">
+                    @for (unit of getUnits(subject.id); track unit.id) {
+                      <div class="unit-admin-row">
+                        @if (editingUnitId === unit.id) {
+                          <input class="form-input form-input-inline" [(ngModel)]="editUnitTitle" [id]="'edit-unit-' + unit.id" />
+                          <button class="btn btn-primary btn-sm" (click)="saveUnitEdit(unit)" [id]="'save-unit-' + unit.id">Save</button>
+                          <button class="btn btn-ghost btn-sm" (click)="cancelEdit()" [id]="'cancel-unit-edit-' + unit.id">Cancel</button>
+                        } @else {
+                          <span class="unit-admin-title">{{ unit.title }}</span>
+                          <div class="unit-admin-actions">
+                            <button class="btn btn-ghost btn-sm" (click)="startEditUnit(unit)" [id]="'edit-unit-btn-' + unit.id">Edit</button>
+                            <button class="btn btn-danger btn-sm" (click)="deleteUnit(unit)" [id]="'delete-unit-btn-' + unit.id">Delete</button>
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    <!-- Add unit -->
+                    <div class="add-unit-row">
+                      <input
+                        class="form-input"
+                        type="text"
+                        placeholder="New unit title (e.g. Lecture 3 — Sorting)"
+                        [(ngModel)]="newUnitTitles[subject.id]"
+                        [id]="'new-unit-input-' + subject.id"
+                      />
+                      <button class="btn btn-secondary btn-sm" (click)="addUnit(subject.id)" [id]="'add-unit-btn-' + subject.id">
+                        + Add Unit
+                      </button>
+                    </div>
+                  </div>
+                }
+
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>

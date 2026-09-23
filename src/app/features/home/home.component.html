@@ -1,0 +1,112 @@
+<div class="home-page">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-content reveal" [class.visible]="heroVisible()">
+            <h1 class="hero-headline">
+              Resources that<br />actually helped.
+            </h1>
+            <p class="hero-sub">
+              A student-built vault of links, papers, tools, and advice —
+              organized by subject and lecture, built to last across generations.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subjects Grid -->
+      <section class="subjects-section">
+        <div class="container">
+
+          <!-- Year group filter chips -->
+          @if (!loading() && yearGroups().length > 0) {
+            <div class="year-filter-dropdown-container" role="group" aria-label="Filter by year group">
+              <select
+                class="form-input year-filter-dropdown"
+                (change)="onFilterChange($event)"
+              >
+                <option value="">All Year Groups</option>
+                @for (yg of yearGroups(); track yg.id) {
+                  <option [value]="yg.id" [selected]="activeYearGroupId() === yg.id">
+                    {{ yg.label }} (Semester {{ yg.semester }})
+                  </option>
+                }
+              </select>
+            </div>
+          }
+
+          <h2 class="subjects-heading">
+            @if (activeYearGroupId() !== null) {
+              {{ activeYearGroupLabel() }}
+            } @else {
+              Browse by Subject
+            }
+          </h2>
+
+          @if (loading()) {
+            <div class="subjects-grid">
+              @for (i of [1,2,3,4,5,6]; track i) {
+                <div class="subject-card-skeleton">
+                  <div class="skeleton" style="height: 20px; width: 60%; border-radius: 4px;"></div>
+                  <div class="skeleton" style="height: 14px; width: 30%; border-radius: 4px; margin-top: 8px;"></div>
+                  <div class="skeleton" style="height: 40px; width: 100%; border-radius: 4px; margin-top: 16px;"></div>
+                </div>
+              }
+            </div>
+          } @else if (filteredSubjects().length === 0) {
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+              </div>
+              @if (activeYearGroupId() !== null) {
+                <h3>No subjects tagged for this year</h3>
+                <p>An admin can tag subjects from the Moderation panel.</p>
+              } @else {
+                <h3>No subjects yet</h3>
+                <p>An admin needs to add subjects before students can start contributing.</p>
+              }
+            </div>
+          } @else {
+            <div class="subjects-grid">
+              @for (subject of filteredSubjects(); track subject.id) {
+                <a
+                  [routerLink]="['/subjects', subject.id]"
+                  class="subject-card reveal"
+                  [class.visible]="heroVisible()"
+                  [style.animation-delay]="($index * 60) + 'ms'"
+                  [id]="'subject-card-' + subject.id"
+                >
+                  <div class="subject-card-top">
+                    <span class="subject-code">{{ subject.code }}</span>
+                    <span class="subject-post-count">
+                      {{ subject.post_count ?? 0 }} post{{ (subject.post_count ?? 0) === 1 ? '' : 's' }}
+                    </span>
+                  </div>
+                  <h3 class="subject-name">{{ subject.name }}</h3>
+                  @if (subject.description) {
+                    <p class="subject-desc">{{ subject.description }}</p>
+                  }
+
+                  <!-- Year group badges -->
+                  @if (subject.year_groups && subject.year_groups.length > 0) {
+                    <div class="subject-year-tags">
+                      @for (yg of subject.year_groups; track yg.id) {
+                        <span class="year-tag">{{ yg.label }} (S{{ yg.semester }})</span>
+                      }
+                    </div>
+                  }
+
+                  <div class="subject-card-arrow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                  </div>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    </div>

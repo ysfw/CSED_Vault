@@ -1,0 +1,95 @@
+<article class="post-card" [class.post-card--resource]="post.type === 'resource'" [id]="'post-' + post.id">
+      <!-- Type badge + unit label -->
+      <div class="post-card-meta">
+        <span class="badge" [class]="post.type === 'resource' ? 'badge-resource' : 'badge-advice'">
+          {{ post.type === 'resource' ? 'Resource' : 'Advice' }}
+        </span>
+        @if (post.unit) {
+          <span class="post-unit-tag">{{ post.unit.title }}</span>
+        } @else {
+          <span class="badge badge-general">General</span>
+        }
+      </div>
+
+      <!-- Resource: link + title -->
+      @if (post.type === 'resource' && post.url) {
+        <a [href]="post.url" target="_blank" rel="noopener noreferrer" class="post-link-title">
+          {{ post.link_title || post.url }}
+          <svg class="post-link-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
+          </svg>
+        </a>
+      }
+
+      <!-- Blurb -->
+      <p class="post-blurb">{{ post.blurb }}</p>
+
+      <!-- Footer: author + timestamp + actions -->
+      <div class="post-card-footer">
+        <div class="post-author-time">
+          @if (post.submitter_id) {
+            <span class="post-author">{{ post.submitter_email || 'Student' }}</span>
+          } @else {
+            <span class="badge badge-anon">Anonymous</span>
+          }
+          <span class="post-time">· {{ formatTime(post.created_at) }}</span>
+        </div>
+
+        <div class="post-actions">
+          <!-- Upvote -->
+          <button
+            class="vote-btn"
+            [class.vote-btn--active]="post.user_vote === 1"
+            (click)="onVote(1)"
+            [attr.aria-label]="'Upvote post (' + post.upvotes + ')'"
+            [id]="'upvote-' + post.id"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+            <span>{{ post.upvotes }}</span>
+          </button>
+
+          <!-- Downvote -->
+          <button
+            class="vote-btn vote-btn--down"
+            [class.vote-btn--active]="post.user_vote === -1"
+            (click)="onVote(-1)"
+            [attr.aria-label]="'Downvote post (' + post.downvotes + ')'"
+            [id]="'downvote-' + post.id"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+            <span>{{ post.downvotes }}</span>
+          </button>
+
+          <!-- Flag -->
+          @if (!isModerator) {
+            <button
+              class="flag-btn"
+              [class.flag-btn--active]="post.user_flagged"
+              (click)="onFlag()"
+              [disabled]="post.user_flagged"
+              [attr.aria-label]="post.user_flagged ? 'Already flagged' : 'Flag this post'"
+              [id]="'flag-' + post.id"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>
+              </svg>
+            </button>
+          }
+
+          <!-- Moderator: delete -->
+          @if (isModerator) {
+            <button
+              class="btn btn-danger btn-sm"
+              (click)="onDelete()"
+              [id]="'delete-post-' + post.id"
+            >
+              Delete
+            </button>
+          }
+        </div>
+      </div>
+    </article>

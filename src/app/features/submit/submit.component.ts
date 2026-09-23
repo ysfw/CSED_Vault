@@ -1,0 +1,127 @@
+import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { SubjectsService } from '../../core/services/subjects.service';
+import { PostsService } from '../../core/services/posts.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
+import { Subject, Unit, PostType, SubmitPostPayload } from '../../core/models/types';
+
+/**
+ * SubmitComponent — smart post submission form.
+ * Adapts between "Resource" (link required) and "Advice" (text only) modes.
+ * Anonymity: when toggled, submitter_id is omitted entirely — not stored.
+ */
+@Component({
+  selector: 'app-submit',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './submit.component.html',
+  styleUrl: './submit.component.css',
+})
+export class SubmitComponent implements OnInit {
+  subjects: Subject[] = [];
+  units: Unit[] = [];
+
+  formData = {
+    subject_id: '',
+    type: 'resource' as PostType,
+    url: '',
+    blurb: '',
+    anonymous: false,
+  };
+
+  unitSelection = '';   // 'general' or unit UUID
+  submitted  = false;
+  submitting = false;
+
+  constructor(
+    private readonly subjectsService: SubjectsService,
+    private readonly postsService: PostsService,
+    private readonly auth: AuthService,
+    private readonly toast: ToastService,
+    private readonly route: ActivatedRoute,
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    this.subjects = await this.subjectsService.getSubjects();
+
+    // Pre-select subject if passed as query param
+    const subjectParam = this.route.snapshot.queryParamMap.get('subject');
+    if (subjectParam && this.subjects.some(s => s.id === subjectParam)) {
+      this.formData.subject_id = subjectParam;
+      await this.loadUnits(subjectParam);
+    }
+    this.cdr.markForCheck();
+  }
+
+  get blurbPlaceholder(): string {
+    if (this.formData.type === 'resource') {
+      return 'e.g. Best visual explanation of dynamic programming I found \u2014 the examples are really clear';
+    }
+    return 'e.g. Start problem sets a week early. TA office hours on Tuesday are way less crowded than Thursday.';
+  }
+
+  setType(type: PostType): void {
+    this.formData.type = type;
+    if (type === 'advice') {
+      this.formData.url = '';
+    }
+  }
+
+  async onSubjectChange(subjectId: string): Promise<void> {
+    this.unitSelection = '';
+    this.units = [];
+    if (subjectId) {
+      await this.loadUnits(subjectId);
+    }
+    this.cdr.markForCheck();
+  }
+
+  async handleSubmit(): Promise<void> {
+    this.submitted = true;
+
+    // Validation
+    if (!this.formData.subject_id) return;
+    if (!this.unitSelection) {
+      this.toast.error('Please select a lecture or "General".');
+      return;
+    }
+    if (this.formData.type === 'resource' && !this.formData.url) return;
+    if (!this.formData.blurb.trim()) return;
+
+    this.submitting = true;
+    try {
+      const payload: SubmitPostPayload = {
+        subject_id: this.formData.subject_id,
+        unit_id:    this.unitSelection === 'general' ? null : this.unitSelection,
+        type:       this.formData.type,
+        url:        this.formData.url || undefined,
+        blurb:      this.formData.blurb.trim(),
+        anonymous:  this.formData.anonymous,
+      };
+
+      const post = await this.postsService.submitPost(payload);
+      this.toast.success('Post submitted! Thanks for contributing.');
+
+      // Navigate to the subject page
+      window.location.href = `/subjects/${payload.subject_id}`;
+    } catch (err) {
+      console.error('[SubmitComponent] Submit failed:', err);
+      this.toast.error('Submission failed. Please try again.');
+    } finally {
+      this.submitting = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async loadUnits(subjectId: string): Promise<void> {
+    try {
+      this.units = await this.subjectsService.getUnits(subjectId);
+    } catch {
+      this.units = [];
+    }
+  }
+}

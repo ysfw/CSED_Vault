@@ -1,0 +1,129 @@
+import { serve } from "https://deno.land/std@0.177.0/http/server.ts"
+import { createClient } from "npm:@supabase/supabase-js@2"
+import webPush from "npm:web-push@3.6.4"
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    
+    // We need service role key to bypass RLS to read all subscriptions and preferences
+    const supabase = createClient(supabaseUrl!, supabaseServiceKey!)
+
+    const payload = await req.json()
+    // The payload from Postgres webhook on INSERT: { type: 'INSERT', table: 'posts', record: { ... } }
+    if (payload.type !== 'INSERT' || payload.table !== 'posts') {
+      return new Response('Not a post insert', { headers: corsHeaders, status: 200 })
+    }
+
+    const post = payload.record
+    const subjectId = post.subject_id
+
+    // 1. Get year_groups associated with this subject
+    const { data: ygData, error: ygErr } = await supabase
+      .from('subject_year_groups')
+      .select('year_group_id')
+      .eq('subject_id', subjectId)
+      
+    if (ygErr || !ygData || ygData.length === 0) {
+      return new Response('No year groups for subject', { headers: corsHeaders, status: 200 })
+    }
+    const yearGroupIds = ygData.map(r => r.year_group_id)
+
+    // 2. Get users who track ANY of these year groups
+    const { data: prefData, error: prefErr } = await supabase
+      .from('user_preferences')
+      .select('user_id')
+      .in('year_group_id', yearGroupIds)
+      
+    if (prefErr || !prefData || prefData.length === 0) {
+      return new Response('No users tracking these year groups', { headers: corsHeaders, status: 200 })
+    }
+    const userIds = prefData.map(r => r.user_id)
+
+    // 3. Get their push subscriptions (do not send to the author of the post if known, though posts are often anonymous)
+    // If submitter_id exists, we can exclude them.
+    let targetUserIds = userIds
+    if (post.submitter_id) {
+      targetUserIds = targetUserIds.filter(id => id !== post.submitter_id)
+    }
+
+    if (targetUserIds.length === 0) {
+      return new Response('No users to notify', { headers: corsHeaders, status: 200 })
+    }
+
+    const { data: subsData, error: subsErr } = await supabase
+      .from('push_subscriptions')
+      .select('*')
+      .in('user_id', targetUserIds)
+
+    if (subsErr || !subsData || subsData.length === 0) {
+      return new Response('No push subscriptions found', { headers: corsHeaders, status: 200 })
+    }
+
+    // 4. Setup Web Push
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:admin@csedvault.com'
+    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY')
+    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY')
+
+    if (!vapidPublicKey || !vapidPrivateKey) {
+      throw new Error('Missing VAPID keys in environment')
+    }
+
+    webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+
+    // Fetch subject name for the notification
+    const { data: subj } = await supabase.from('subjects').select('code, name').eq('id', subjectId).single()
+    const subjectLabel = subj ? `${subj.code} ${subj.name}` : 'A subject'
+    const resourceType = post.type === 'advice' ? 'Some advice' : 'A new resource'
+
+    const notificationPayload = JSON.stringify({
+      notification: {
+        title: `New in ${subjectLabel}`,
+        body: `${resourceType} was just added. Check it out!`,
+        icon: '/assets/logo.png',
+        data: { url: `/subject/${subjectId}` }
+      }
+    })
+
+    // 5. Send pushes in parallel
+    const sendPromises = subsData.map(sub => {
+      const pushSubscription = {
+        endpoint: sub.endpoint,
+        keys: {
+          p256dh: sub.p256dh,
+          auth: sub.auth
+        }
+      }
+      return webPush.sendNotification(pushSubscription, notificationPayload).catch(async err => {
+        // If the subscription is gone/unsubscribed, delete it from DB
+        if (err.statusCode === 410 || err.statusCode === 404) {
+          await supabase.from('push_subscriptions').delete().eq('id', sub.id)
+        }
+      })
+    })
+
+    await Promise.all(sendPromises)
+
+    return new Response(JSON.stringify({ success: true, notified: subsData.length }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200
+    })
+
+  } catch (error) {
+    console.error('Error in notify-users function:', error)
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500
+    })
+  }
+})

@@ -1,0 +1,97 @@
+<header class="nav-host" [class.nav-scrolled]="scrolled()">
+      <nav class="nav-pill container">
+        <!-- Logo / Brand -->
+        <a routerLink="/" class="nav-logo" aria-label="CSED Vault home">
+          <img src="logo.png" alt="Logo" class="nav-logo-img" />
+          <span class="nav-logo-text">CSED Vault</span>
+        </a>
+
+        <!-- Desktop links -->
+        <ul class="nav-links" role="list">
+          <li>
+            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+              Subjects
+            </a>
+          </li>
+          <li>
+            <a routerLink="/leaderboard" routerLinkActive="active" class="nav-link">
+              Leaderboard
+            </a>
+          </li>
+          @if (auth.isModerator$ | async) {
+            <li>
+              <a routerLink="/admin" routerLinkActive="active" class="nav-link nav-link-mod">
+                Moderation
+              </a>
+            </li>
+          }
+        </ul>
+
+        <!-- Desktop actions -->
+        <div class="nav-actions">
+          @if (auth.isAuthenticated$ | async) {
+            <a routerLink="/submit" class="btn btn-primary btn-sm" id="nav-submit-btn">
+              + Share Resource
+            </a>
+            <a routerLink="/settings" class="btn btn-ghost btn-sm" id="nav-settings-btn" title="Settings">
+              Settings
+            </a>
+            <button class="btn btn-ghost btn-sm" (click)="signOut()" id="nav-signout-btn">
+              Sign out
+            </button>
+          } @else {
+            <button class="btn btn-primary btn-sm" (click)="signIn()" id="nav-signin-btn">
+              Sign in with Google
+            </button>
+          }
+        </div>
+
+        <!-- Mobile hamburger -->
+        <button
+          class="nav-hamburger"
+          [class.open]="menuOpen()"
+          (click)="toggleMenu()"
+          aria-label="Toggle navigation menu"
+          id="nav-hamburger-btn"
+        >
+          <span class="bar bar-1"></span>
+          <span class="bar bar-2"></span>
+        </button>
+      </nav>
+
+      <!-- Mobile menu overlay -->
+      @if (menuOpen()) {
+        <div class="mobile-menu" role="dialog" aria-label="Navigation menu">
+          <ul class="mobile-links" role="list">
+            <li>
+              <a routerLink="/" class="mobile-link" (click)="closeMenu()">Subjects</a>
+            </li>
+            <li>
+              <a routerLink="/leaderboard" class="mobile-link" (click)="closeMenu()">Leaderboard</a>
+            </li>
+            @if (auth.isModerator$ | async) {
+              <li>
+                <a routerLink="/admin" class="mobile-link mobile-link-mod" (click)="closeMenu()">Moderation</a>
+              </li>
+            }
+          </ul>
+          <div class="mobile-actions">
+            @if (auth.isAuthenticated$ | async) {
+              <a routerLink="/submit" class="btn btn-primary" (click)="closeMenu()" id="mobile-submit-btn">
+                + Share Resource
+              </a>
+              <a routerLink="/settings" class="btn btn-ghost" (click)="closeMenu()" id="mobile-settings-btn">
+                Settings
+              </a>
+              <button class="btn btn-ghost" (click)="signOut(); closeMenu()" id="mobile-signout-btn">
+                Sign out
+              </button>
+            } @else {
+              <button class="btn btn-primary" (click)="signIn()" id="mobile-signin-btn">
+                Sign in with Google
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </header>

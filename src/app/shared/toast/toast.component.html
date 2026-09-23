@@ -1,0 +1,8 @@
+<div class="toast-container" aria-live="polite" aria-atomic="true">
+      @for (toast of toastService.toasts$ | async; track toast.id) {
+        <div class="toast" [ngClass]="'toast-' + toast.type" role="alert">
+          <span class="toast-dot" [ngClass]="'dot-' + toast.type"></span>
+          {{ toast.message }}
+        </div>
+      }
+    </div>

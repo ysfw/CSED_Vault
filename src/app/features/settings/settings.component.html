@@ -1,0 +1,27 @@
+<div class="settings-page">
+  <div class="container" style="max-width: 600px; margin-top: 4rem;">
+    <h1 style="margin-bottom: 2rem;">Settings</h1>
+    
+    <div class="card" style="padding: 2rem;">
+      <h2 style="margin-bottom: 1rem; font-size: 1.25rem;">Notification Alerts</h2>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+        Get notified automatically when new resources are posted for your year group. 
+        Works in the background even if the app is closed.
+      </p>
+
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label class="form-label" for="notif-yg">Select your Year</label>
+        <select id="notif-yg" class="form-input" [(ngModel)]="selectedYgId">
+          <option value="">-- Disabled --</option>
+          @for (yg of yearGroups; track yg.id) {
+            <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
+          }
+        </select>
+      </div>
+      
+      <button class="btn btn-primary" (click)="saveSettings()" [disabled]="subscribing">
+        {{ subscribing ? 'Saving...' : 'Save Settings' }}
+      </button>
+    </div>
+  </div>
+</div>

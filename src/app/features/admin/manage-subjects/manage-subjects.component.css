@@ -1,0 +1,237 @@
+.manage-subjects {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-10);
+    }
+
+    .admin-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    .admin-section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .admin-section-title {
+      font-size: var(--text-2xl);
+      font-weight: 700;
+    }
+
+    .admin-section-desc {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      margin-top: var(--space-1);
+      max-width: 55ch;
+    }
+
+    /* Year groups panel */
+    .year-groups-panel {
+      padding: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .year-groups-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .yg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .yg-label {
+      font-size: var(--text-sm);
+      color: var(--color-text-primary);
+      font-weight: 500;
+    }
+
+    .yg-actions { display: flex; gap: var(--space-2); }
+
+    .add-yg-row {
+      display: flex;
+      gap: var(--space-3);
+      padding-top: var(--space-3);
+    }
+
+    .add-yg-row .form-input { flex: 1; }
+
+    /* Subject cards */
+    .admin-card {
+      padding: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .card-section-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .add-subject-fields {
+      display: flex;
+      gap: var(--space-3);
+    }
+
+    .subjects-admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .subject-admin-item {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .subject-admin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4) var(--space-5);
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .subject-admin-info {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .subject-code-tag {
+      font-size: var(--text-xs);
+      font-family: var(--font-mono);
+      color: var(--color-accent);
+      background: var(--color-accent-subtle);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(99,102,241,0.2);
+      flex-shrink: 0;
+    }
+
+    .subject-admin-name {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+
+    /* Inline year badges on subject rows */
+    .subject-yg-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    .yg-badge {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      color: var(--color-accent);
+      white-space: nowrap;
+    }
+
+    .subject-admin-actions,
+    .unit-admin-actions {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .form-input-inline { width: auto; flex: 1; }
+
+    /* Year group tagging panel */
+    .yg-tagging-panel {
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-4) var(--space-5);
+      background: rgba(59, 130, 246, 0.03);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .yg-tagging-label {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+      max-width: none;
+    }
+
+    .yg-checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .yg-checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      font-size: var(--text-sm);
+      color: var(--color-text-primary);
+      cursor: pointer;
+    }
+
+    .yg-checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--color-accent);
+      cursor: pointer;
+    }
+
+    /* Units sub-section */
+    .units-admin-section {
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      background: rgba(0,0,0,0.15);
+    }
+
+    .unit-admin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-2) 0;
+    }
+
+    .unit-admin-title {
+      font-size: var(--text-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .add-unit-row {
+      display: flex;
+      gap: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border);
+      margin-top: var(--space-2);
+    }
+
+    @media (max-width: 768px) {
+      .add-subject-fields { flex-direction: column; }
+      .add-unit-row       { flex-direction: column; }
+      .add-yg-row         { flex-direction: column; }
+    }

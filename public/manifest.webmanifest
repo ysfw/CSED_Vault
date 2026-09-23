@@ -1,0 +1,17 @@
+{
+  "name": "CSED Vault",
+  "short_name": "CSED Vault",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "icons": [
+    {
+      "src": "appLogo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "theme_color": "#0a0a0f",
+  "background_color": "#0a0a0f"
+}

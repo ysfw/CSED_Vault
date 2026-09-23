@@ -1,0 +1,70 @@
+import { Injectable } from '@angular/core';
+import { SwPush } from '@angular/service-worker';
+import { SupabaseService } from './supabase.service';
+import { environment } from '../../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class PushService {
+  constructor(
+    private readonly swPush: SwPush,
+    private readonly supabase: SupabaseService
+  ) {}
+
+  async requestSubscription(userId: string): Promise<boolean> {
+    if (!this.swPush.isEnabled) {
+      console.warn('Service worker not enabled.');
+      return false;
+    }
+    try {
+      const sub = await this.swPush.requestSubscription({
+        serverPublicKey: environment.vapidPublicKey
+      });
+      
+      const subJSON = sub.toJSON();
+      if (!subJSON.endpoint || !subJSON.keys) {
+        throw new Error('Invalid subscription object returned from browser.');
+      }
+      
+      // Store in Supabase
+      const { error } = await this.supabase.client
+        .from('push_subscriptions')
+        .insert({
+          user_id: userId,
+          endpoint: subJSON.endpoint,
+          p256dh: subJSON.keys['p256dh'],
+          auth: subJSON.keys['auth']
+        });
+        
+      if (error) {
+        // If the endpoint already exists (error code 23505), that's fine.
+        if (error.code !== '23505') throw error;
+      }
+      return true;
+    } catch (err) {
+      console.error('Failed to subscribe to push notifications:', err);
+      return false;
+    }
+  }
+
+  async setYearGroupPreference(userId: string, yearGroupId: string | null): Promise<void> {
+    if (yearGroupId === null) {
+      await this.supabase.client.from('user_preferences').delete().eq('user_id', userId);
+    } else {
+      await this.supabase.client
+        .from('user_preferences')
+        .upsert({ user_id: userId, year_group_id: yearGroupId }, { onConflict: 'user_id' });
+    }
+  }
+
+  async getYearGroupPreference(userId: string): Promise<string | null> {
+    const { data } = await this.supabase.client
+      .from('user_preferences')
+      .select('year_group_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    
+    return data?.year_group_id ?? null;
+  }
+}
