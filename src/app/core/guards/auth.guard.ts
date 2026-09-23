@@ -7,7 +7,7 @@ import { AuthService } from '../services/auth.service';
  * AuthGuard — redirects unauthenticated users to the home page.
  * Used on routes like /submit that require sign-in.
  */
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (route, state) => {
   const auth   = inject(AuthService);
   const router = inject(Router);
 
@@ -15,7 +15,9 @@ export const authGuard: CanActivateFn = () => {
     take(1),
     map(isAuthenticated => {
       if (isAuthenticated) return true;
-      return router.createUrlTree(['/'], { queryParams: { signin: 'required' } });
+      return router.createUrlTree(['/'], {
+        queryParams: { signin: 'required', from: state.url }
+      });
     }),
   );
 };

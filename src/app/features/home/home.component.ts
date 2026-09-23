@@ -1,7 +1,8 @@
 import { Component, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { SubjectsService } from '../../core/services/subjects.service';
 import { PostsService } from '../../core/services/posts.service';
+import { ToastService } from '../../core/services/toast.service';
 import { Subject, YearGroup } from '../../core/models/types';
 
 /**
@@ -98,11 +99,26 @@ export class HomeComponent implements OnInit {
   constructor(
     private readonly subjectsService: SubjectsService,
     private readonly postsService: PostsService,
+    private readonly route: ActivatedRoute,
+    private readonly toast: ToastService,
   ) { }
 
   ngOnInit(): void {
     setTimeout(() => { this.heroVisible.set(true); }, 80);
     this.loadData();
+    // Show a message if the user was redirected here because sign-in is required
+    if (this.route.snapshot.queryParamMap.get('signin') === 'required') {
+      const from = this.route.snapshot.queryParamMap.get('from') ?? '';
+      if (from.startsWith('/submit')) {
+        this.toast.info('Please sign in to share a resource.');
+      } else if (from.startsWith('/my-posts')) {
+        this.toast.info('Please sign in to view your posts.');
+      } else if (from.startsWith('/settings')) {
+        this.toast.info('Please sign in to access settings.');
+      } else {
+        this.toast.info('Please sign in to continue.');
+      }
+    }
   }
 
   onYearChange(event: Event): void {
