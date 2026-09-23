@@ -38,6 +38,9 @@ export class LeaderboardComponent implements OnInit {
   }
 
   getDisplayName(entry: LeaderboardEntry): string {
+    if (entry.full_name) {
+      return entry.full_name;
+    }
     if (entry.email) {
       return entry.email.split('@')[0];
     }
@@ -59,23 +62,28 @@ export class LeaderboardComponent implements OnInit {
     const ids = raw.map(e => e.submitter_id);
 
     // Fetch from profiles view if available; falls back gracefully if the view doesn't exist
-    let profiles: Array<{ user_id: string; email: string }> | null = null;
+    let profiles: Array<{ user_id: string; email: string; full_name?: string; avatar_url?: string }> | null = null;
     try {
       const result = await this.supabase.client
         .from('leaderboard_profiles')
-        .select('user_id, email')
+        .select('user_id, email, full_name, avatar_url')
         .in('user_id', ids);
       profiles = result.data as typeof profiles;
     } catch {
       // View may not exist — degrade gracefully, show user IDs
     }
 
-    const emailMap = new Map<string, string>();
-    (profiles ?? [] as Array<{ user_id: string; email: string }>).forEach(p => emailMap.set(p.user_id, p.email));
+    const profileMap = new Map<string, any>();
+    (profiles ?? []).forEach(p => profileMap.set(p.user_id, p));
 
-    return raw.map(e => ({
-      ...e,
-      email: emailMap.get(e.submitter_id),
-    }));
+    return raw.map(e => {
+      const profile = profileMap.get(e.submitter_id);
+      return {
+        ...e,
+        email: profile?.email,
+        full_name: profile?.full_name,
+        avatar_url: profile?.avatar_url,
+      };
+    });
   }
 }

@@ -111,7 +111,7 @@
         </div>
 
         <!-- Subjects list -->
-        <div class="subjects-admin-filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="subjects-admin-filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;">
           <input type="text" class="form-input" placeholder="Search subjects..." [(ngModel)]="searchQuery" style="flex: 1; min-width: 200px;" />
           <select class="form-input" [(ngModel)]="filterYgId" style="width: auto;">
             <option value="">All Year Groups</option>
@@ -119,6 +119,10 @@
               <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
             }
           </select>
+          <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
+            <input type="checkbox" [(ngModel)]="showElectives" style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" />
+            Show Electives
+          </label>
         </div>
 
         <div class="subjects-admin-list">

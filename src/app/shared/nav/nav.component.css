@@ -12,9 +12,7 @@
     }
 
     .nav-host.nav-scrolled {
-      background: rgba(10, 10, 15, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: var(--color-bg-base);
       border-bottom-color: var(--color-border);
     }
 
@@ -116,9 +114,7 @@
     .mobile-menu {
       position: fixed;
       inset: var(--nav-height) 0 0 0;
-      background: rgba(10, 10, 15, 0.96);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: var(--color-bg-base);
       display: flex;
       flex-direction: column;
       padding: var(--space-8) var(--space-6);

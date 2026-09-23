@@ -86,6 +86,8 @@ export interface LeaderboardEntry {
   /** Populated client-side — display name */
   display_name?: string;
   email?: string;
+  full_name?: string;
+  avatar_url?: string;
 }
 
 /** Shape for the submit post form */

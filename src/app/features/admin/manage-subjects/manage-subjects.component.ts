@@ -30,11 +30,15 @@ export class ManageSubjectsComponent implements OnInit {
   // Filtering state
   searchQuery = '';
   filterYgId = '';
+  showElectives = true;
 
   get filteredSubjects(): Subject[] {
     let list = this.subjects;
     if (this.filterYgId) {
       list = list.filter(s => s.year_groups?.some(yg => yg.id === this.filterYgId));
+    }
+    if (!this.showElectives) {
+      list = list.filter(s => !s.is_elective);
     }
     if (this.searchQuery.trim()) {
       const q = this.searchQuery.toLowerCase().trim();
