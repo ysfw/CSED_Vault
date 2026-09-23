@@ -131,6 +131,25 @@
               </div>
             }
 
+            <!-- Title -->
+            <div class="form-group">
+              <label class="form-label" for="title-input">
+                Title <span class="required" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="title-input"
+                type="text"
+                name="title"
+                class="form-input"
+                placeholder="Give your post a clear title"
+                [(ngModel)]="formData.title"
+                [class.error]="submitted && !formData.title.trim()"
+              />
+              @if (submitted && !formData.title.trim()) {
+                <span class="form-error">A title is required.</span>
+              }
+            </div>
+
             <!-- Blurb -->
             <div class="form-group">
               <label class="form-label" for="blurb-input">

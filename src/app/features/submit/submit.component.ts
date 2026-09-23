@@ -37,6 +37,7 @@ export class SubmitComponent implements OnInit {
     subject_id: '',
     type: 'resource' as PostType,
     url: '',
+    title: '',
     blurb: '',
     anonymous: false,
   };
@@ -124,6 +125,7 @@ export class SubmitComponent implements OnInit {
       this.toast.error('Please select a lecture or "General".');
       return;
     }
+    if (!this.formData.title.trim()) return;
     if (this.formData.type === 'resource' && !this.formData.url) return;
     if (!this.formData.blurb.trim()) return;
 
@@ -133,6 +135,7 @@ export class SubmitComponent implements OnInit {
         subject_id: this.formData.subject_id,
         unit_id:    this.unitSelection === 'general' ? null : this.unitSelection,
         type:       this.formData.type,
+        title:      this.formData.title.trim(),
         url:        this.formData.url || undefined,
         blurb:      this.formData.blurb.trim(),
         anonymous:  this.formData.anonymous,

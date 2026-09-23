@@ -34,7 +34,8 @@ export class PostsService {
     if (error) throw new Error(`[PostsService] getPostsBySubject: ${error.message}`);
 
     const posts = (data ?? []) as Post[];
-    return this.enrichWithUserVotes(posts);
+    const enrichedWithVotes = await this.enrichWithUserVotes(posts);
+    return this.enrichWithProfiles(enrichedWithVotes);
   }
 
   /** Fetch flagged (hidden) posts for the moderation queue. */
@@ -46,7 +47,9 @@ export class PostsService {
       .order('flag_count', { ascending: false });
 
     if (error) throw new Error(`[PostsService] getFlaggedPosts: ${error.message}`);
-    return (data ?? []) as Post[];
+    
+    const posts = (data ?? []) as Post[];
+    return this.enrichWithProfiles(posts);
   }
 
   /** Submit a new post. Anonymity is enforced here: if anonymous is true,
@@ -59,6 +62,7 @@ export class PostsService {
       subject_id:  payload.subject_id,
       unit_id:     payload.unit_id,
       type:        payload.type,
+      title:       payload.title,
       blurb:       payload.blurb,
       // anonymous = true → submitter_id is never set (not even internally)
       submitter_id: payload.anonymous ? null : user.id,
@@ -227,5 +231,41 @@ export class PostsService {
       user_vote:    voteMap.get(post.id) ?? null,
       user_flagged: flagSet.has(post.id),
     }));
+  }
+
+  /** Fetch profiles for non-anonymous submitters to show real names / avatars. */
+  private async enrichWithProfiles(posts: Post[]): Promise<Post[]> {
+    if (posts.length === 0) return posts;
+
+    // Filter out anonymous posts
+    const submitterIds = Array.from(new Set(posts.map(p => p.submitter_id).filter(Boolean))) as string[];
+    if (submitterIds.length === 0) return posts;
+
+    let profiles: any[] | null = null;
+    try {
+      const { data } = await this.supabase.client
+        .from('leaderboard_profiles')
+        .select('user_id, email, full_name, avatar_url')
+        .in('user_id', submitterIds);
+      profiles = data as any[] | null;
+    } catch {
+      // Ignore
+    }
+
+    const profileMap = new Map<string, any>();
+    if (profiles) {
+      profiles.forEach((p: any) => profileMap.set(p.user_id, p));
+    }
+
+    return posts.map(post => {
+      if (!post.submitter_id) return post;
+      const profile = profileMap.get(post.submitter_id);
+      return {
+        ...post,
+        submitter_email: profile?.email ?? null,
+        submitter_full_name: profile?.full_name ?? null,
+        submitter_avatar_url: profile?.avatar_url ?? null,
+      };
+    });
   }
 }

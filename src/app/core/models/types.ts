@@ -48,6 +48,7 @@ export interface Post {
   link_title: string | null;
   thumbnail_url: string | null;
   // Content
+  title: string;
   blurb: string;
   // null = anonymous; this is a permanent, irrevocable choice
   submitter_id: string | null;
@@ -60,6 +61,8 @@ export interface Post {
   created_at: string;
   /** Populated via join — submitter's display name from auth.users */
   submitter_email?: string | null;
+  submitter_full_name?: string | null;
+  submitter_avatar_url?: string | null;
   /** Populated client-side: current user's vote value, or null */
   user_vote?: VoteValue | null;
   /** Populated client-side: has the current user flagged this? */
@@ -97,6 +100,7 @@ export interface SubmitPostPayload {
   type: PostType;
   url?: string;
   link_title?: string;
+  title: string;
   blurb: string;
   anonymous: boolean;
 }
