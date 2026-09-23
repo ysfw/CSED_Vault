@@ -62,19 +62,21 @@ export class LeaderboardComponent implements OnInit {
     const ids = raw.map(e => e.submitter_id);
 
     // Fetch from profiles view if available; falls back gracefully if the view doesn't exist
-    let profiles: Array<{ user_id: string; email: string; full_name?: string; avatar_url?: string }> | null = null;
+    let profiles: any[] | null = null;
     try {
       const result = await this.supabase.client
         .from('leaderboard_profiles')
         .select('user_id, email, full_name, avatar_url')
         .in('user_id', ids);
-      profiles = result.data as typeof profiles;
+      profiles = result.data as any[] | null;
     } catch {
       // View may not exist — degrade gracefully, show user IDs
     }
 
     const profileMap = new Map<string, any>();
-    (profiles ?? []).forEach(p => profileMap.set(p.user_id, p));
+    if (profiles) {
+      profiles.forEach((p: any) => profileMap.set(p.user_id, p));
+    }
 
     return raw.map(e => {
       const profile = profileMap.get(e.submitter_id);
