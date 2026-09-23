@@ -21,7 +21,7 @@ export class PostsService {
       .from('posts')
       .select('*, unit:units(id, title, order_index)')
       .eq('subject_id', subjectId)
-      .eq('hidden', false)
+      .eq('status', 'approved')
       .order('created_at', { ascending: false });
 
     if (unitId === 'general') {
@@ -38,15 +38,15 @@ export class PostsService {
     return this.enrichWithProfiles(enrichedWithVotes);
   }
 
-  /** Fetch flagged (hidden) posts for the moderation queue. */
-  async getFlaggedPosts(): Promise<Post[]> {
+  /** Fetch pending posts for the moderation queue. */
+  async getPendingPosts(): Promise<Post[]> {
     const { data, error } = await this.supabase.client
       .from('posts')
       .select('*, unit:units(id, title, order_index)')
-      .eq('hidden', true)
-      .order('flag_count', { ascending: false });
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
 
-    if (error) throw new Error(`[PostsService] getFlaggedPosts: ${error.message}`);
+    if (error) throw new Error(`[PostsService] getPendingPosts: ${error.message}`);
     
     const posts = (data ?? []) as Post[];
     return this.enrichWithProfiles(posts);
@@ -64,6 +64,7 @@ export class PostsService {
       type:        payload.type,
       title:       payload.title,
       blurb:       payload.blurb,
+      status:      'pending',
       // anonymous = true → submitter_id is never set (not even internally)
       submitter_id: payload.anonymous ? null : user.id,
     };
@@ -127,23 +128,7 @@ export class PostsService {
     if (error) throw new Error(`[PostsService] vote insert: ${error.message}`);
   }
 
-  /**
-   * Flag a post. Idempotent — duplicate flags are ignored (unique constraint).
-   * The DB trigger auto-hides the post at 5 flags.
-   */
-  async flagPost(postId: string): Promise<void> {
-    const user = this.auth.currentUser;
-    if (!user) throw new Error('[PostsService] Must be authenticated to flag.');
 
-    const { error } = await this.supabase.client
-      .from('flags')
-      .insert({ post_id: postId, user_id: user.id });
-
-    // Ignore unique-constraint violation (user already flagged this post)
-    if (error && !error.message.includes('unique')) {
-      throw new Error(`[PostsService] flagPost: ${error.message}`);
-    }
-  }
 
   /**
    * Permanently delete a post (moderator/admin only — enforced by RLS).
@@ -159,16 +144,27 @@ export class PostsService {
   }
 
   /**
-   * Unhide a post from the flagged queue (moderator/admin only).
-   * Use this to restore a post that was incorrectly auto-hidden.
+   * Reject a post from the pending queue (moderator/admin only).
    */
-  async unhidePost(postId: string): Promise<void> {
+  async rejectPost(postId: string): Promise<void> {
     const { error } = await this.supabase.client
       .from('posts')
-      .update({ hidden: false, flag_count: 0 })
+      .update({ status: 'rejected' })
       .eq('id', postId);
 
-    if (error) throw new Error(`[PostsService] unhidePost: ${error.message}`);
+    if (error) throw new Error(`[PostsService] rejectPost: ${error.message}`);
+  }
+
+  /**
+   * Approve a post from the pending queue (moderator/admin only).
+   */
+  async approvePost(postId: string): Promise<void> {
+    const { error } = await this.supabase.client
+      .from('posts')
+      .update({ status: 'approved' })
+      .eq('id', postId);
+
+    if (error) throw new Error(`[PostsService] approvePost: ${error.message}`);
   }
 
   /** Fetch leaderboard entries (top contributors). */
@@ -187,7 +183,7 @@ export class PostsService {
     const { data, error } = await this.supabase.client
       .from('posts')
       .select('subject_id')
-      .eq('hidden', false);
+      .eq('status', 'approved');
 
     if (error) throw new Error(`[PostsService] getPostCountsBySubject: ${error.message}`);
 
@@ -214,22 +210,12 @@ export class PostsService {
       .eq('user_id', user.id)
       .in('post_id', postIds);
 
-    const { data: flags } = await this.supabase.client
-      .from('flags')
-      .select('post_id')
-      .eq('user_id', user.id)
-      .in('post_id', postIds);
-
     const voteMap = new Map<string, VoteValue>();
     (votes ?? []).forEach(v => voteMap.set(v.post_id, v.value as VoteValue));
-
-    const flagSet = new Set<string>();
-    (flags ?? []).forEach(f => flagSet.add(f.post_id));
 
     return posts.map(post => ({
       ...post,
       user_vote:    voteMap.get(post.id) ?? null,
-      user_flagged: flagSet.has(post.id),
     }));
   }
 

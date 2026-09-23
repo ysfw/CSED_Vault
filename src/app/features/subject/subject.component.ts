@@ -119,22 +119,7 @@ export class SubjectComponent implements OnInit {
     }
   }
 
-  async handleFlag(post: Post): Promise<void> {
-    if (!this.auth.currentUser) {
-      this.toast.info('Sign in to flag posts.');
-      return;
-    }
-    try {
-      await this.postsService.flagPost(post.id);
-      post.user_flagged = true;
-      post.flag_count++;
-      this.cdr.markForCheck();
-      this.toast.success('Post flagged for review.');
-    } catch (err) {
-      console.error('[SubjectComponent] Flag failed:', err);
-      this.toast.error('Could not flag the post. Please try again.');
-    }
-  }
+
 
   async handleDelete(post: Post): Promise<void> {
     if (!confirm('Permanently delete this post? This cannot be undone.')) return;

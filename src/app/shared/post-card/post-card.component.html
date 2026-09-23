@@ -73,21 +73,6 @@
             <span>{{ post.downvotes }}</span>
           </button>
 
-          <!-- Flag -->
-          @if (!isModerator) {
-            <button
-              class="flag-btn"
-              [class.flag-btn--active]="post.user_flagged"
-              (click)="onFlag()"
-              [disabled]="post.user_flagged"
-              [attr.aria-label]="post.user_flagged ? 'Already flagged' : 'Flag this post'"
-              [id]="'flag-' + post.id"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>
-              </svg>
-            </button>
-          }
 
           <!-- Moderator: delete -->
           @if (isModerator) {

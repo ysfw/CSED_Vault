@@ -18,18 +18,11 @@ export class PostCardComponent {
   @Input() isModerator = false;
 
   @Output() voted   = new EventEmitter<VoteValue>();
-  @Output() flagged = new EventEmitter<void>();
   @Output() deleted = new EventEmitter<void>();
 
   onVote(value: VoteValue): void {
     this.voted.emit(value);
-  }
-
-  onFlag(): void {
-    this.flagged.emit();
-  }
-
-  onDelete(): void {
+  }  onDelete(): void {
     this.deleted.emit();
   }
 

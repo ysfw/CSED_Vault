@@ -1,0 +1,49 @@
+<div class="pending-queue">
+      <h2 class="admin-section-title">Pending Queue</h2>
+      <p class="admin-section-desc">
+        Posts waiting for approval. Approve to publish them or reject to permanently delete them.
+      </p>
+
+      @if (loading) {
+        <div class="skeleton" style="height: 120px; border-radius: 12px;"></div>
+        <div class="skeleton" style="height: 120px; border-radius: 12px;"></div>
+      } @else if (posts.length === 0) {
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h3>Queue is clear</h3>
+          <p>No pending posts at the moment.</p>
+        </div>
+      } @else {
+        <div class="pending-list">
+          @for (post of posts; track post.id) {
+            <div class="pending-item">
+              <app-post-card
+                [post]="post"
+                [isModerator]="false"
+                (voted)="noop()"
+              />
+              <div class="pending-actions" style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+                <button
+                  class="btn btn-secondary btn-sm"
+                  (click)="handleApprove(post)"
+                  [id]="'approve-post-' + post.id"
+                >
+                  Approve
+                </button>
+                <button
+                  class="btn btn-danger btn-sm"
+                  (click)="handleReject(post)"
+                  [id]="'reject-post-' + post.id"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>

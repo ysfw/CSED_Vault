@@ -55,9 +55,8 @@ export interface Post {
   // Voting
   upvotes: number;
   downvotes: number;
-  // Moderation
-  flag_count: number;
-  hidden: boolean;
+  // Status
+  status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   /** Populated via join — submitter's display name from auth.users */
   submitter_email?: string | null;
@@ -65,8 +64,6 @@ export interface Post {
   submitter_avatar_url?: string | null;
   /** Populated client-side: current user's vote value, or null */
   user_vote?: VoteValue | null;
-  /** Populated client-side: has the current user flagged this? */
-  user_flagged?: boolean;
   /** Populated via join */
   unit?: Unit | null;
 }

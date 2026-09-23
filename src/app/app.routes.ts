@@ -54,10 +54,10 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'flagged',
+        path: 'pending',
         loadComponent: () =>
-          import('./features/admin/flagged-queue/flagged-queue.component').then(
-            m => m.FlaggedQueueComponent,
+          import('./features/admin/pending-queue/pending-queue.component').then(
+            m => m.PendingQueueComponent,
           ),
       },
     ],
