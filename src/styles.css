@@ -90,6 +90,54 @@
 }
 
 /* ============================================================
+   LIGHT THEME TOKEN OVERRIDES
+   Applied when <html data-theme="light"> is set by ThemeService.
+   Only the colour tokens need to change — all other tokens
+   (spacing, radius, typography, transitions) stay the same.
+   ============================================================ */
+[data-theme="light"] {
+  /* Background scale — crisp warm white */
+  --color-bg-base:     #f8f8fb;
+  --color-bg-surface:  #ffffff;
+  --color-bg-elevated: #f1f1f6;
+  --color-bg-overlay:  rgba(248, 248, 251, 0.92);
+
+  /* Border */
+  --color-border:       rgba(0, 0, 0, 0.08);
+  --color-border-hover: rgba(0, 0, 0, 0.16);
+
+  /* Text */
+  --color-text-primary:   #111118;
+  --color-text-secondary: #52525b;
+  --color-text-muted:     #a1a1aa;
+
+  /* Accent stays electric blue — same brand feel */
+  --color-accent:        #2563eb;
+  --color-accent-hover:  #1d4ed8;
+  --color-accent-subtle: rgba(37, 99, 235, 0.10);
+  --color-accent-glow:   rgba(37, 99, 235, 0.18);
+
+  /* Semantic */
+  --color-success:  #059669;
+  --color-warning:  #d97706;
+  --color-danger:   #dc2626;
+
+  /* Shadows — lighter for bright backgrounds */
+  --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md:  0 4px 16px rgba(0, 0, 0, 0.10);
+  --shadow-lg:  0 12px 40px rgba(0, 0, 0, 0.14);
+  --shadow-glow: 0 0 24px var(--color-accent-glow);
+}
+
+/* Smooth colour transition on theme switch — applied to every element */
+*, *::before, *::after {
+  transition: background-color var(--transition-base),
+              border-color var(--transition-base),
+              color var(--transition-base),
+              box-shadow var(--transition-base);
+}
+
+/* ============================================================
    GLOBAL RESET
    ============================================================ */
 *, *::before, *::after {
