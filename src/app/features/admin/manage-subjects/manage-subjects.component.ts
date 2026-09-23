@@ -27,6 +27,22 @@ export class ManageSubjectsComponent implements OnInit {
   loading = true;
   adding  = false;
 
+  // Filtering state
+  searchQuery = '';
+  filterYgId = '';
+
+  get filteredSubjects(): Subject[] {
+    let list = this.subjects;
+    if (this.filterYgId) {
+      list = list.filter(s => s.year_groups?.some(yg => yg.id === this.filterYgId));
+    }
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase().trim();
+      list = list.filter(s => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
+    }
+    return list;
+  }
+
   // Year group panel state
   showYearGroups    = false;
   newYgLabel        = '';
@@ -39,7 +55,7 @@ export class ManageSubjectsComponent implements OnInit {
   ygPanelSubjectId: string | null = null;
 
   // Subject form state
-  newSubject = { code: '', name: '', description: '' };
+  newSubject = { code: '', name: '', description: '', is_elective: false };
   newSubjectYgIds: string[] = [];
   newUnitTitles: Record<string, string> = {};
 
@@ -47,6 +63,7 @@ export class ManageSubjectsComponent implements OnInit {
   editingSubjectId: string | null    = null;
   editingUnitId: string | null       = null;
   editSubjectName = '';
+  editSubjectIsElective = false;
   editUnitTitle   = '';
 
   constructor(
@@ -203,6 +220,7 @@ export class ManageSubjectsComponent implements OnInit {
         code: this.newSubject.code.trim(),
         name: this.newSubject.name.trim(),
         description: this.newSubject.description.trim() || null,
+        is_elective: this.newSubject.is_elective
       });
 
       // Optionally link initial year groups
@@ -223,7 +241,7 @@ export class ManageSubjectsComponent implements OnInit {
       }
 
       this.subjects = [...this.subjects, s].sort((a, b) => a.name.localeCompare(b.name));
-      this.newSubject = { code: '', name: '', description: '' };
+      this.newSubject = { code: '', name: '', description: '', is_elective: false };
       this.newSubjectYgIds = [];
       this.toast.success(`Subject "${s.name}" added.`);
     } catch (err) {
@@ -238,14 +256,19 @@ export class ManageSubjectsComponent implements OnInit {
   startEditSubject(subject: Subject): void {
     this.editingSubjectId = subject.id;
     this.editSubjectName  = subject.name;
+    this.editSubjectIsElective = subject.is_elective || false;
     this.cdr.markForCheck();
   }
 
   async saveSubjectEdit(subject: Subject): Promise<void> {
     if (!this.editSubjectName.trim()) return;
     try {
-      await this.subjectsService.updateSubject(subject.id, { name: this.editSubjectName.trim() });
+      await this.subjectsService.updateSubject(subject.id, { 
+        name: this.editSubjectName.trim(),
+        is_elective: this.editSubjectIsElective
+      });
       subject.name = this.editSubjectName.trim();
+      subject.is_elective = this.editSubjectIsElective;
       this.cancelEdit();
       this.cdr.markForCheck();
       this.toast.success('Subject updated.');

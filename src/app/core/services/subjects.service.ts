@@ -77,7 +77,7 @@ export class SubjectsService {
   }
 
   /** Create a subject (admin only — enforced by RLS). */
-  async createSubject(payload: Pick<Subject, 'name' | 'code' | 'description'>): Promise<Subject> {
+  async createSubject(payload: Pick<Subject, 'name' | 'code' | 'description' | 'is_elective'>): Promise<Subject> {
     const { data, error } = await this.supabase.client
       .from('subjects')
       .insert(payload)
@@ -89,7 +89,7 @@ export class SubjectsService {
   }
 
   /** Update a subject (admin only — enforced by RLS). */
-  async updateSubject(id: string, payload: Partial<Pick<Subject, 'name' | 'code' | 'description'>>): Promise<void> {
+  async updateSubject(id: string, payload: Partial<Pick<Subject, 'name' | 'code' | 'description' | 'is_elective'>>): Promise<void> {
     const { error } = await this.supabase.client
       .from('subjects')
       .update(payload)

@@ -17,7 +17,12 @@
         } @else if (subject) {
           <!-- Subject header -->
           <div class="subject-header">
-            <span class="subject-header-code">{{ subject.code }}</span>
+            <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.25rem;">
+              <span class="subject-header-code">{{ subject.code }}</span>
+              @if (subject.is_elective) {
+                <span class="subject-header-code" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
+              }
+            </div>
             <h1 class="subject-header-name">{{ subject.name }}</h1>
             @if (subject.description) {
               <p class="subject-header-desc">{{ subject.description }}</p>

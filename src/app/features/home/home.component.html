@@ -18,22 +18,38 @@
       <section class="subjects-section">
         <div class="container">
 
-          <!-- Year group filter chips -->
-          @if (!loading() && yearGroups().length > 0) {
-            <div class="year-filter-dropdown-container" role="group" aria-label="Filter by year group">
-              <select
-                class="form-input year-filter-dropdown"
-                (change)="onFilterChange($event)"
-              >
-                <option value="">All Year Groups</option>
-                @for (yg of yearGroups(); track yg.id) {
-                  <option [value]="yg.id" [selected]="activeYearGroupId() === yg.id">
-                    {{ yg.label }} (Semester {{ yg.semester }})
-                  </option>
-                }
-              </select>
+          <div class="filters-bar" style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; flex-wrap: wrap;">
+            <!-- Year group filter chips -->
+            @if (!loading() && yearGroups().length > 0) {
+              <div class="year-filter-dropdown-container" role="group" aria-label="Filter by year group" style="margin-bottom: 0;">
+                <select
+                  class="form-input year-filter-dropdown"
+                  (change)="onFilterChange($event)"
+                >
+                  <option value="">All Year Groups</option>
+                  @for (yg of yearGroups(); track yg.id) {
+                    <option [value]="yg.id" [selected]="activeYearGroupId() === yg.id">
+                      {{ yg.label }} (Semester {{ yg.semester }})
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="search-box" style="flex: 1; min-width: 200px;">
+              <input 
+                type="text" 
+                class="form-input" 
+                placeholder="Search subjects..." 
+                (input)="onSearchInput($event)"
+              />
             </div>
-          }
+
+            <label class="elective-toggle" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" [checked]="showElectives()" (change)="toggleElectives()" style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" />
+              Show Electives
+            </label>
+          </div>
 
           <h2 class="subjects-heading">
             @if (activeYearGroupId() !== null) {
@@ -79,7 +95,12 @@
                   [id]="'subject-card-' + subject.id"
                 >
                   <div class="subject-card-top">
-                    <span class="subject-code">{{ subject.code }}</span>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                      <span class="subject-code">{{ subject.code }}</span>
+                      @if (subject.is_elective) {
+                        <span class="subject-code" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
+                      }
+                    </div>
                     <span class="subject-post-count">
                       {{ subject.post_count ?? 0 }} post{{ (subject.post_count ?? 0) === 1 ? '' : 's' }}
                     </span>

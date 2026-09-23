@@ -22,12 +22,36 @@ export class HomeComponent implements OnInit {
   readonly heroVisible = signal(false);
   readonly activeYearGroupId = signal<string | null>(null);
 
-  /** Subjects filtered by the active year group chip. */
+  readonly searchQuery = signal('');
+  readonly showElectives = signal(false);
+
+  /** Subjects filtered by the active year group chip, search query, and electives toggle. */
   readonly filteredSubjects = computed(() => {
     const active = this.activeYearGroupId();
-    const all = this.subjects();
-    if (active === null) return all;
-    return all.filter(s => s.year_groups?.some(yg => yg.id === active));
+    const query = this.searchQuery().toLowerCase().trim();
+    const showEl = this.showElectives();
+    
+    let filtered = this.subjects();
+    
+    // 1. Filter by year group
+    if (active !== null) {
+      filtered = filtered.filter(s => s.year_groups?.some(yg => yg.id === active));
+    }
+    
+    // 2. Filter out electives if toggle is off
+    if (!showEl) {
+      filtered = filtered.filter(s => !s.is_elective);
+    }
+    
+    // 3. Filter by search query
+    if (query) {
+      filtered = filtered.filter(s => 
+        s.name.toLowerCase().includes(query) || 
+        s.code.toLowerCase().includes(query)
+      );
+    }
+    
+    return filtered;
   });
 
   /** Label of the currently active year group filter (for heading). */
@@ -55,6 +79,15 @@ export class HomeComponent implements OnInit {
   onFilterChange(event: Event): void {
     const val = (event.target as HTMLSelectElement).value;
     this.setFilter(val || null);
+  }
+
+  onSearchInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(val);
+  }
+
+  toggleElectives(): void {
+    this.showElectives.update(v => !v);
   }
 
   private async loadData(): Promise<void> {

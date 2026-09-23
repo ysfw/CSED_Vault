@@ -91,6 +91,12 @@
               <input id="new-subject-desc" type="text" class="form-input" placeholder="Short description…" [(ngModel)]="newSubject.description" />
             </div>
             <div class="form-group">
+              <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; height: 100%; margin-top: 1.5rem;">
+                <input type="checkbox" [(ngModel)]="newSubject.is_elective" id="new-subject-elective" />
+                Is Elective
+              </label>
+            </div>
+            <div class="form-group">
               <label class="form-label" for="new-subject-yg">Years (required, hold Ctrl/Cmd for multiple)</label>
               <select id="new-subject-yg" class="form-input" [(ngModel)]="newSubjectYgIds" multiple size="4">
                 @for (yg of yearGroups; track yg.id) {
@@ -105,25 +111,42 @@
         </div>
 
         <!-- Subjects list -->
+        <div class="subjects-admin-filters" style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+          <input type="text" class="form-input" placeholder="Search subjects..." [(ngModel)]="searchQuery" style="flex: 1; min-width: 200px;" />
+          <select class="form-input" [(ngModel)]="filterYgId" style="width: auto;">
+            <option value="">All Year Groups</option>
+            @for (yg of yearGroups; track yg.id) {
+              <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
+            }
+          </select>
+        </div>
+
         <div class="subjects-admin-list">
           @if (loading) {
             <div class="skeleton" style="height: 80px; border-radius: 12px;"></div>
             <div class="skeleton" style="height: 80px; border-radius: 12px;"></div>
-          } @else if (subjects.length === 0) {
-            <p class="text-muted" style="font-size: var(--text-sm);">No subjects yet. Add one above.</p>
+          } @else if (filteredSubjects.length === 0) {
+            <p class="text-muted" style="font-size: var(--text-sm);">No subjects found.</p>
           } @else {
-            @for (subject of subjects; track subject.id) {
+            @for (subject of filteredSubjects; track subject.id) {
               <div class="subject-admin-item" [id]="'admin-subject-' + subject.id">
 
                 <!-- Subject row -->
                 <div class="subject-admin-row">
                   @if (editingSubjectId === subject.id) {
                     <input class="form-input form-input-inline" [(ngModel)]="editSubjectName" [id]="'edit-subject-name-' + subject.id" />
+                    <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--text-sm); margin: 0 0.5rem; cursor: pointer;">
+                      <input type="checkbox" [(ngModel)]="editSubjectIsElective" [id]="'edit-subject-elective-' + subject.id" />
+                      Elective
+                    </label>
                     <button class="btn btn-primary btn-sm" (click)="saveSubjectEdit(subject)" [id]="'save-subject-' + subject.id">Save</button>
                     <button class="btn btn-ghost btn-sm" (click)="cancelEdit()" [id]="'cancel-subject-edit-' + subject.id">Cancel</button>
                   } @else {
                     <div class="subject-admin-info">
                       <span class="subject-code-tag">{{ subject.code }}</span>
+                      @if (subject.is_elective) {
+                        <span class="subject-code-tag" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
+                      }
                       <span class="subject-admin-name">{{ subject.name }}</span>
                       <!-- Inline year group badges -->
                       @if (subject.year_groups && subject.year_groups.length > 0) {

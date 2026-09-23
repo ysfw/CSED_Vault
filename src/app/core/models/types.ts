@@ -20,6 +20,7 @@ export interface Subject {
   name: string;
   code: string;
   description: string | null;
+  is_elective?: boolean;
   created_at: string;
   /** Populated client-side from posts count — not stored in DB */
   post_count?: number;
