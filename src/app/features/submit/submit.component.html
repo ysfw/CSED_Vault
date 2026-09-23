@@ -20,25 +20,42 @@
 
             <!-- Step 1: Subject -->
             <div class="form-group">
-              <label class="form-label" for="subject-select">
+              <label class="form-label" for="subject-search">
                 Subject <span class="required" aria-hidden="true">*</span>
               </label>
-              <select
-                id="subject-select"
-                name="subject_id"
-                class="form-select"
-                [(ngModel)]="formData.subject_id"
-                (ngModelChange)="onSubjectChange($event)"
-                required
-                [class.error]="submitted && !formData.subject_id"
-              >
-                <option value="">Select a subject…</option>
-                @for (subject of subjects; track subject.id) {
-                  <option [value]="subject.id">{{ subject.code }} — {{ subject.name }}</option>
+              <div class="custom-select-wrapper" style="position: relative;">
+                <input
+                  type="text"
+                  id="subject-search"
+                  name="subjectSearch"
+                  class="form-input"
+                  placeholder="Search and select a subject..."
+                  autocomplete="off"
+                  [(ngModel)]="subjectSearch"
+                  (ngModelChange)="onSearchChange()"
+                  (focus)="dropdownOpen = true"
+                  (blur)="onSubjectBlur()"
+                  [class.error]="submitted && !formData.subject_id"
+                  required
+                />
+                <!-- Hidden input for native form validation if needed -->
+                <input type="hidden" name="subject_id" [(ngModel)]="formData.subject_id" required />
+                
+                @if (dropdownOpen) {
+                  <div class="custom-dropdown">
+                    @for (subject of filteredSubjects; track subject.id) {
+                      <div class="custom-option" (mousedown)="selectSubject(subject)">
+                         <span style="font-weight: 500;">{{ subject.code }}</span> — {{ subject.name }}
+                      </div>
+                    }
+                    @if (filteredSubjects.length === 0) {
+                      <div class="custom-option" style="color: var(--text-muted); cursor: default;">No subjects found.</div>
+                    }
+                  </div>
                 }
-              </select>
+              </div>
               @if (submitted && !formData.subject_id) {
-                <span class="form-error">Please select a subject.</span>
+                <span class="form-error">Please search and select a valid subject.</span>
               }
             </div>
 

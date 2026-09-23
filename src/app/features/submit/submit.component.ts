@@ -24,6 +24,15 @@ export class SubmitComponent implements OnInit {
   subjects: Subject[] = [];
   units: Unit[] = [];
 
+  subjectSearch = '';
+  dropdownOpen = false;
+
+  get filteredSubjects(): Subject[] {
+    if (!this.subjectSearch.trim()) return this.subjects;
+    const q = this.subjectSearch.toLowerCase().trim();
+    return this.subjects.filter(s => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
+  }
+
   formData = {
     subject_id: '',
     type: 'resource' as PostType,
@@ -50,9 +59,13 @@ export class SubmitComponent implements OnInit {
 
     // Pre-select subject if passed as query param
     const subjectParam = this.route.snapshot.queryParamMap.get('subject');
-    if (subjectParam && this.subjects.some(s => s.id === subjectParam)) {
-      this.formData.subject_id = subjectParam;
-      await this.loadUnits(subjectParam);
+    if (subjectParam) {
+      const subject = this.subjects.find(s => s.id === subjectParam);
+      if (subject) {
+        this.formData.subject_id = subjectParam;
+        this.subjectSearch = `${subject.code} — ${subject.name}`;
+        await this.loadUnits(subjectParam);
+      }
     }
     this.cdr.markForCheck();
   }
@@ -71,13 +84,35 @@ export class SubmitComponent implements OnInit {
     }
   }
 
-  async onSubjectChange(subjectId: string): Promise<void> {
+  onSearchChange(): void {
+    this.dropdownOpen = true;
+    if (this.formData.subject_id) {
+      this.formData.subject_id = '';
+      this.unitSelection = '';
+      this.units = [];
+    }
+  }
+
+  async selectSubject(subject: Subject): Promise<void> {
+    this.formData.subject_id = subject.id;
+    this.subjectSearch = `${subject.code} — ${subject.name}`;
+    this.dropdownOpen = false;
     this.unitSelection = '';
     this.units = [];
-    if (subjectId) {
-      await this.loadUnits(subjectId);
-    }
+    await this.loadUnits(subject.id);
     this.cdr.markForCheck();
+  }
+
+  onSubjectBlur(): void {
+    // Timeout to allow mousedown on options to register
+    setTimeout(() => {
+      this.dropdownOpen = false;
+      // If they typed something but didn't select a valid subject, clear it
+      if (!this.formData.subject_id) {
+        this.subjectSearch = '';
+      }
+      this.cdr.markForCheck();
+    }, 200);
   }
 
   async handleSubmit(): Promise<void> {
