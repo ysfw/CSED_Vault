@@ -5,7 +5,7 @@ import { PushService } from '../../core/services/push.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SubjectsService } from '../../core/services/subjects.service';
-import { YearGroup } from '../../core/models/types';
+import { YearGroup, Subject } from '../../core/models/types';
 
 @Component({
   selector: 'app-settings',
@@ -16,7 +16,9 @@ import { YearGroup } from '../../core/models/types';
 })
 export class SettingsComponent implements OnInit {
   yearGroups: YearGroup[] = [];
+  generalSubjects: Subject[] = [];
   selectedYgId = '';
+  selectedGeneralSubjectIds = new Set<string>();
   subscribing = false;
 
   constructor(
@@ -29,16 +31,28 @@ export class SettingsComponent implements OnInit {
 
   async ngOnInit() {
     this.yearGroups = await this.subjectsService.getYearGroups();
+    const allSubjects = await this.subjectsService.getSubjects();
+    this.generalSubjects = allSubjects.filter(s => s.section === 'general');
     this.cdr.markForCheck();
     
     // Auth uses supabase directly
     this.auth['supabase'].user$.subscribe(async (u: any) => {
       if (u) {
-        const pref = await this.push.getYearGroupPreference(u.id);
-        if (pref) this.selectedYgId = pref;
+        const pref = await this.push.getPreferences(u.id);
+        if (pref.year_group_id) this.selectedYgId = pref.year_group_id;
+        this.selectedGeneralSubjectIds = new Set(pref.general_subject_ids || []);
         this.cdr.markForCheck();
       }
     });
+  }
+
+  toggleGeneralSubject(subjectId: string, event: Event) {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      this.selectedGeneralSubjectIds.add(subjectId);
+    } else {
+      this.selectedGeneralSubjectIds.delete(subjectId);
+    }
   }
 
   async saveSettings() {
@@ -47,8 +61,9 @@ export class SettingsComponent implements OnInit {
     
     this.subscribing = true;
     try {
-      await this.push.setYearGroupPreference(user.id, this.selectedYgId || null);
-      if (this.selectedYgId) {
+      const arr = Array.from(this.selectedGeneralSubjectIds);
+      await this.push.setPreferences(user.id, this.selectedYgId || null, arr);
+      if (this.selectedYgId || arr.length > 0) {
         const success = await this.push.requestSubscription(user.id);
         if (success) {
           this.toast.success('Push notifications enabled!');

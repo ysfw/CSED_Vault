@@ -54,8 +54,8 @@ export class PushService {
     }
   }
 
-  async setYearGroupPreference(userId: string, yearGroupId: string | null): Promise<void> {
-    if (yearGroupId === null) {
+  async setPreferences(userId: string, yearGroupId: string | null, generalSubjectIds: string[]): Promise<void> {
+    if (yearGroupId === null && generalSubjectIds.length === 0) {
       await this.supabase.client.from('user_preferences').delete().eq('user_id', userId);
     } else {
       const { data } = await this.supabase.client
@@ -67,25 +67,28 @@ export class PushService {
       if (data) {
         const { error } = await this.supabase.client
           .from('user_preferences')
-          .update({ year_group_id: yearGroupId })
+          .update({ year_group_id: yearGroupId, general_subject_ids: generalSubjectIds })
           .eq('user_id', userId);
         if (error) throw new Error(error.message);
       } else {
         const { error } = await this.supabase.client
           .from('user_preferences')
-          .insert({ user_id: userId, year_group_id: yearGroupId });
+          .insert({ user_id: userId, year_group_id: yearGroupId, general_subject_ids: generalSubjectIds });
         if (error) throw new Error(error.message);
       }
     }
   }
 
-  async getYearGroupPreference(userId: string): Promise<string | null> {
+  async getPreferences(userId: string): Promise<{ year_group_id: string | null, general_subject_ids: string[] }> {
     const { data } = await this.supabase.client
       .from('user_preferences')
-      .select('year_group_id')
+      .select('year_group_id, general_subject_ids')
       .eq('user_id', userId)
       .maybeSingle();
     
-    return data?.year_group_id ?? null;
+    return {
+      year_group_id: data?.year_group_id ?? null,
+      general_subject_ids: data?.general_subject_ids ?? []
+    };
   }
 }

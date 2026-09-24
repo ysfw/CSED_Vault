@@ -32,6 +32,9 @@ export class HomeComponent implements OnInit {
   readonly showElectives = signal<boolean>(
     typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_home_electives') === 'true' : false
   );
+  readonly activeSection = signal<'academic' | 'general'>(
+    (typeof localStorage !== 'undefined' ? localStorage.getItem('csed_vault_home_section') as 'academic' | 'general' | null : null) || 'academic'
+  );
 
   /** Subjects filtered by the active year group chip, search query, and electives toggle. */
   readonly filteredSubjects = computed(() => {
@@ -39,11 +42,12 @@ export class HomeComponent implements OnInit {
     const semester = this.activeSemester();
     const query = this.searchQuery().toLowerCase().trim();
     const showEl = this.showElectives();
+    const section = this.activeSection();
     
-    let filtered = this.subjects();
+    let filtered = this.subjects().filter(s => (s.section || 'academic') === section);
     
-    // 1. Filter by year and semester
-    if (yearLabel || semester !== null) {
+    // 1. Filter by year and semester (only for academic section)
+    if (section === 'academic' && (yearLabel || semester !== null)) {
       filtered = filtered.filter(s => 
         s.year_groups?.some(yg => 
           (!yearLabel || yg.label === yearLabel) && 
@@ -155,6 +159,13 @@ export class HomeComponent implements OnInit {
       }
       return newVal;
     });
+  }
+
+  setSection(section: 'academic' | 'general'): void {
+    this.activeSection.set(section);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('csed_vault_home_section', section);
+    }
   }
 
   private async loadData(): Promise<void> {

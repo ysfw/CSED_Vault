@@ -78,10 +78,12 @@
         <div class="card admin-card" id="add-subject-form">
           <h3 class="card-section-label">Add Subject</h3>
           <div class="add-subject-fields">
-            <div class="form-group">
-              <label class="form-label" for="new-subject-code">Code</label>
-              <input id="new-subject-code" type="text" class="form-input" placeholder="CS301" [(ngModel)]="newSubject.code" maxlength="100" />
-            </div>
+            @if (newSubject.section === 'academic') {
+              <div class="form-group">
+                <label class="form-label" for="new-subject-code">Code</label>
+                <input id="new-subject-code" type="text" class="form-input" placeholder="CS301" [(ngModel)]="newSubject.code" maxlength="100" />
+              </div>
+            }
             <div class="form-group" style="flex: 2">
               <label class="form-label" for="new-subject-name">Name</label>
               <input id="new-subject-name" type="text" class="form-input" placeholder="Algorithms" [(ngModel)]="newSubject.name" maxlength="100" />
@@ -93,19 +95,28 @@
               <input id="new-subject-desc" type="text" class="form-input" placeholder="Short description…" [(ngModel)]="newSubject.description" maxlength="2000" />
             </div>
             <div class="form-group">
-              <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; height: 100%; margin-top: 1.5rem;">
-                <input type="checkbox" [(ngModel)]="newSubject.is_elective" id="new-subject-elective" />
-                Is Elective
-              </label>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="new-subject-yg">Years (required, hold Ctrl/Cmd for multiple)</label>
-              <select id="new-subject-yg" class="form-input" [(ngModel)]="newSubjectYgIds" multiple size="4">
-                @for (yg of yearGroups; track yg.id) {
-                  <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
-                }
+              <label class="form-label" for="new-subject-section">Section</label>
+              <select id="new-subject-section" class="form-input" [(ngModel)]="newSubject.section">
+                <option value="academic">Academic (Classes/Subjects)</option>
+                <option value="general">General (Advice/Categories)</option>
               </select>
             </div>
+            @if (newSubject.section === 'academic') {
+              <div class="form-group">
+                <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; height: 100%; margin-top: 1.5rem;">
+                  <input type="checkbox" [(ngModel)]="newSubject.is_elective" id="new-subject-elective" />
+                  Is Elective
+                </label>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="new-subject-yg">Years (required, hold Ctrl/Cmd for multiple)</label>
+                <select id="new-subject-yg" class="form-input" [(ngModel)]="newSubjectYgIds" multiple size="4">
+                  @for (yg of yearGroups; track yg.id) {
+                    <option [value]="yg.id">{{ yg.label }} (S{{ yg.semester }})</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
           <button class="btn btn-primary" (click)="addSubject()" [disabled]="adding" id="add-subject-btn">
             {{ adding ? 'Adding…' : '+ Add Subject' }}
@@ -148,6 +159,10 @@
                 <div class="subject-admin-row">
                   @if (editingSubjectId === subject.id) {
                     <input class="form-input form-input-inline" [(ngModel)]="editSubjectName" [id]="'edit-subject-name-' + subject.id" maxlength="100" />
+                    <select class="form-input form-input-inline" [(ngModel)]="editSubjectSection" style="max-width: 150px; margin-left: 0.5rem;">
+                      <option value="academic">Academic</option>
+                      <option value="general">General</option>
+                    </select>
                     <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--text-sm); margin: 0 0.5rem; cursor: pointer;">
                       <input type="checkbox" [(ngModel)]="editSubjectIsElective" [id]="'edit-subject-elective-' + subject.id" />
                       Elective
@@ -156,7 +171,9 @@
                     <button class="btn btn-ghost btn-sm" (click)="cancelEdit()" [id]="'cancel-subject-edit-' + subject.id">Cancel</button>
                   } @else {
                     <div class="subject-admin-info">
-                      <span class="subject-code-tag">{{ subject.code }}</span>
+                      @if (subject.code) {
+                        <span class="subject-code-tag">{{ subject.code }}</span>
+                      }
                       @if (subject.is_elective) {
                         <span class="subject-code-tag" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
                       }

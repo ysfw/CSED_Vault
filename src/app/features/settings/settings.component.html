@@ -18,6 +18,25 @@
           }
         </select>
       </div>
+
+      @if (generalSubjects.length > 0) {
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label">Advice Categories</label>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            @for (subject of generalSubjects; track subject.id) {
+              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedGeneralSubjectIds.has(subject.id)" 
+                  (change)="toggleGeneralSubject(subject.id, $event)"
+                  style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" 
+                />
+                {{ subject.name }}
+              </label>
+            }
+          </div>
+        </div>
+      }
       
       <button class="btn btn-primary" (click)="saveSettings()" [disabled]="subscribing">
         {{ subscribing ? 'Saving...' : 'Save Settings' }}

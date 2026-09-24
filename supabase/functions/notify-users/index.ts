@@ -36,30 +36,45 @@ serve(async (req) => {
     const post = payload.record
     const subjectId = post.subject_id
 
-    // 1. Get year_groups associated with this subject (may be empty for some subjects)
-    const { data: ygData } = await supabase
-      .from('subject_year_groups')
-      .select('year_group_id')
-      .eq('subject_id', subjectId)
+    // 1. Fetch the subject to determine its section and build the label later
+    const { data: subj } = await supabase
+      .from('subjects')
+      .select('code, name, section')
+      .eq('id', subjectId)
+      .single()
 
-    const yearGroupIds = (ygData ?? []).map(r => r.year_group_id)
-
-    // 2. Get target users:
-    //    - If the subject is mapped to year groups → only notify users tracking those groups
-    //    - If not mapped → notify ALL subscribed users (fallback so no notification is silently lost)
-    let userIds: string[]
-    if (yearGroupIds.length > 0) {
+    // 2. Get target users based on subject section and mapping
+    let userIds: string[] = []
+    
+    if (subj?.section === 'general') {
+      // General subjects are strictly opt-in via general_subject_ids array
       const { data: prefData } = await supabase
         .from('user_preferences')
         .select('user_id')
-        .in('year_group_id', yearGroupIds)
+        .contains('general_subject_ids', [subjectId])
       userIds = (prefData ?? []).map(r => r.user_id)
     } else {
-      // Subject has no year group — broadcast to all subscribers
-      const { data: allSubs } = await supabase
-        .from('push_subscriptions')
-        .select('user_id')
-      userIds = (allSubs ?? []).map(r => r.user_id)
+      // Academic subjects: check year_groups mapping
+      const { data: ygData } = await supabase
+        .from('subject_year_groups')
+        .select('year_group_id')
+        .eq('subject_id', subjectId)
+        
+      const yearGroupIds = (ygData ?? []).map(r => r.year_group_id)
+
+      if (yearGroupIds.length > 0) {
+        const { data: prefData } = await supabase
+          .from('user_preferences')
+          .select('user_id')
+          .in('year_group_id', yearGroupIds)
+        userIds = (prefData ?? []).map(r => r.user_id)
+      } else {
+        // Fallback for unmapped academic subjects (broadcast)
+        const { data: allSubs } = await supabase
+          .from('push_subscriptions')
+          .select('user_id')
+        userIds = (allSubs ?? []).map(r => r.user_id)
+      }
     }
 
     // 3. Exclude no one — authors receive approval notifications as confirmation
@@ -92,13 +107,7 @@ serve(async (req) => {
     webPush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
 
     // 5. Build the notification payload
-    const { data: subj } = await supabase
-      .from('subjects')
-      .select('code, name')
-      .eq('id', subjectId)
-      .single()
-
-    const subjectLabel = subj ? `${subj.code} – ${subj.name}` : 'A subject'
+    const subjectLabel = subj ? (subj.code ? `${subj.code} – ${subj.name}` : subj.name) : 'A subject'
     const resourceType = post.type === 'advice' ? 'New advice' : 'New resource'
     // Deep-link directly to the subject page — clicked notification opens /subjects/<id>
     const targetUrl = `/subjects/${subjectId}`

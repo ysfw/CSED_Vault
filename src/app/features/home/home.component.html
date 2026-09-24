@@ -18,9 +18,15 @@
       <section class="subjects-section">
         <div class="container">
 
+          <!-- Section Switcher -->
+          <div class="section-tabs" style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+            <button class="btn btn-secondary" [class.btn-primary]="activeSection() === 'academic'" (click)="setSection('academic')">Academic</button>
+            <button class="btn btn-secondary" [class.btn-primary]="activeSection() === 'general'" (click)="setSection('general')">General</button>
+          </div>
+
           <div class="filters-bar" style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; flex-wrap: wrap;">
             <!-- Year filter -->
-            @if (!loading() && uniqueYearLabels().length > 0) {
+            @if (!loading() && activeSection() === 'academic' && uniqueYearLabels().length > 0) {
               <div class="year-filter-dropdown-container" role="group" aria-label="Filter by year group" style="margin-bottom: 0;">
                 <select class="form-input year-filter-dropdown" (change)="onYearChange($event)">
                   <option value="">All Years</option>
@@ -50,14 +56,18 @@
               />
             </div>
 
-            <label class="elective-toggle" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
-              <input type="checkbox" [checked]="showElectives()" (change)="toggleElectives()" style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" />
-              Show Electives
-            </label>
+            @if (activeSection() === 'academic') {
+              <label class="elective-toggle" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;">
+                <input type="checkbox" [checked]="showElectives()" (change)="toggleElectives()" style="width: 1.2rem; height: 1.2rem; accent-color: var(--primary);" />
+                Show Electives
+              </label>
+            }
           </div>
 
           <h2 class="subjects-heading">
-            @if (activeYearLabel() || activeSemester() !== null) {
+            @if (activeSection() === 'general') {
+              Advice & Categories
+            } @else if (activeYearLabel() || activeSemester() !== null) {
               {{ activeYearGroupLabel() }}
             } @else {
               Browse by Subject
@@ -101,7 +111,9 @@
                 >
                   <div class="subject-card-top">
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
-                      <span class="subject-code">{{ subject.code }}</span>
+                      @if (subject.code) {
+                        <span class="subject-code">{{ subject.code }}</span>
+                      }
                       @if (subject.is_elective) {
                         <span class="subject-code" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
                       }

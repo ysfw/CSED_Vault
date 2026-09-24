@@ -47,7 +47,11 @@
                   <div class="custom-dropdown">
                     @for (subject of filteredSubjects; track subject.id) {
                       <div class="custom-option" (mousedown)="selectSubject(subject)">
-                         <span style="font-weight: 500;">{{ subject.code }}</span> — {{ subject.name }}
+                         <span style="font-weight: 500;">
+                           @if (subject.code) {
+                             {{ subject.code }} — 
+                           }
+                         </span>{{ subject.name }}
                       </div>
                     }
                     @if (filteredSubjects.length === 0) {
@@ -62,7 +66,7 @@
             </div>
 
             <!-- Step 2: Unit -->
-            @if (formData.subject_id) {
+            @if (formData.subject_id && selectedSubjectSection === 'academic') {
               <div class="form-group">
                 <label class="form-label" for="unit-select">
                   Lecture / Topic <span class="required" aria-hidden="true">*</span>

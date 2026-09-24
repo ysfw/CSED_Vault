@@ -96,7 +96,7 @@ export class ManageSubjectsComponent implements OnInit {
   ygPanelSubjectId: string | null = null;
 
   // Subject form state
-  newSubject = { code: '', name: '', description: '', is_elective: false };
+  newSubject = { code: '', name: '', description: '', is_elective: false, section: 'academic' as 'academic' | 'general' };
   newSubjectYgIds: string[] = [];
   newUnitTitles: Record<string, string> = {};
 
@@ -105,6 +105,7 @@ export class ManageSubjectsComponent implements OnInit {
   editingUnitId: string | null       = null;
   editSubjectName = '';
   editSubjectIsElective = false;
+  editSubjectSection: 'academic' | 'general' = 'academic';
   editUnitTitle   = '';
 
   constructor(
@@ -247,21 +248,29 @@ export class ManageSubjectsComponent implements OnInit {
   }
 
   async addSubject(): Promise<void> {
-    if (!this.newSubject.code.trim() || !this.newSubject.name.trim()) {
-      this.toast.error('Code and name are required.');
+    if (!this.newSubject.name.trim()) {
+      this.toast.error('Name is required.');
       return;
     }
-    if (this.newSubjectYgIds.length === 0) {
-      this.toast.error('Please select at least one year group.');
-      return;
+    if (this.newSubject.section === 'academic') {
+      if (!this.newSubject.code.trim()) {
+        this.toast.error('Code is required for academic subjects.');
+        return;
+      }
+      if (this.newSubjectYgIds.length === 0) {
+        this.toast.error('Please select at least one year group.');
+        return;
+      }
     }
+
     this.adding = true;
     try {
       const s = await this.subjectsService.createSubject({
-        code: this.newSubject.code.trim(),
+        code: this.newSubject.section === 'academic' ? this.newSubject.code.trim() : null!,
         name: this.newSubject.name.trim(),
         description: this.newSubject.description.trim() || null,
-        is_elective: this.newSubject.is_elective
+        is_elective: this.newSubject.is_elective,
+        section: this.newSubject.section
       });
 
       // Optionally link initial year groups
@@ -282,7 +291,7 @@ export class ManageSubjectsComponent implements OnInit {
       }
 
       this.subjects = [...this.subjects, s].sort((a, b) => a.name.localeCompare(b.name));
-      this.newSubject = { code: '', name: '', description: '', is_elective: false };
+      this.newSubject = { code: '', name: '', description: '', is_elective: false, section: 'academic' };
       this.newSubjectYgIds = [];
       this.toast.success(`Subject "${s.name}" added.`);
     } catch (err) {
@@ -298,6 +307,7 @@ export class ManageSubjectsComponent implements OnInit {
     this.editingSubjectId = subject.id;
     this.editSubjectName  = subject.name;
     this.editSubjectIsElective = subject.is_elective || false;
+    this.editSubjectSection = subject.section || 'academic';
     this.cdr.markForCheck();
   }
 
@@ -306,10 +316,12 @@ export class ManageSubjectsComponent implements OnInit {
     try {
       await this.subjectsService.updateSubject(subject.id, { 
         name: this.editSubjectName.trim(),
-        is_elective: this.editSubjectIsElective
+        is_elective: this.editSubjectIsElective,
+        section: this.editSubjectSection
       });
       subject.name = this.editSubjectName.trim();
       subject.is_elective = this.editSubjectIsElective;
+      subject.section = this.editSubjectSection;
       this.cancelEdit();
       this.cdr.markForCheck();
       this.toast.success('Subject updated.');

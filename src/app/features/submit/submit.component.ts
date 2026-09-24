@@ -27,6 +27,7 @@ export class SubmitComponent implements OnInit {
 
   subjectSearch = '';
   dropdownOpen = false;
+  selectedSubjectSection: 'academic' | 'general' = 'academic';
 
   get filteredSubjects(): Subject[] {
     if (!this.subjectSearch.trim()) return this.subjects;
@@ -68,8 +69,13 @@ export class SubmitComponent implements OnInit {
       const subject = this.subjects.find(s => s.id === subjectParam);
       if (subject) {
         this.formData.subject_id = subjectParam;
-        this.subjectSearch = `${subject.code} — ${subject.name}`;
-        await this.loadUnits(subjectParam);
+        this.selectedSubjectSection = subject.section || 'academic';
+        this.subjectSearch = subject.code ? `${subject.code} — ${subject.name}` : subject.name;
+        if (this.selectedSubjectSection === 'general') {
+          this.unitSelection = 'general';
+        } else {
+          await this.loadUnits(subjectParam);
+        }
       }
     }
     this.cdr.markForCheck();
@@ -100,11 +106,16 @@ export class SubmitComponent implements OnInit {
 
   async selectSubject(subject: Subject): Promise<void> {
     this.formData.subject_id = subject.id;
-    this.subjectSearch = `${subject.code} — ${subject.name}`;
+    this.selectedSubjectSection = subject.section || 'academic';
+    this.subjectSearch = subject.code ? `${subject.code} — ${subject.name}` : subject.name;
     this.dropdownOpen = false;
     this.unitSelection = '';
     this.units = [];
-    await this.loadUnits(subject.id);
+    if (this.selectedSubjectSection === 'general') {
+      this.unitSelection = 'general';
+    } else {
+      await this.loadUnits(subject.id);
+    }
     this.cdr.markForCheck();
   }
 

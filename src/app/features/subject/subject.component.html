@@ -18,7 +18,9 @@
           <!-- Subject header -->
           <div class="subject-header">
             <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.25rem;">
-              <span class="subject-header-code">{{ subject.code }}</span>
+              @if (subject.code) {
+                <span class="subject-header-code">{{ subject.code }}</span>
+              }
               @if (subject.is_elective) {
                 <span class="subject-header-code" style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c4b5fd;">Elective</span>
               }
