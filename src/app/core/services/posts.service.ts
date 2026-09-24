@@ -188,20 +188,42 @@ export class PostsService {
     const enriched = await this.enrichWithProfiles(serverPosts);
 
     // Sync the status of locally-cached anonymous posts via the DB function.
-    // This lets us show "Rejected" instead of stale "Pending" badges.
     const cachedIds = this.anonPosts.getCachedIds();
+    let statusMap = new Map<string, string>();
+
     if (cachedIds.length > 0) {
       const { data: statuses } = await this.supabase.client
         .rpc('get_post_statuses', { post_ids: cachedIds });
 
       if (statuses && statuses.length > 0) {
-        this.anonPosts.updateStatuses(statuses as { id: string; status: string }[]);
+        const updates = statuses as { id: string; status: string }[];
+
+        // Build a quick lookup map to apply statuses in-memory.
+        updates.forEach(u => statusMap.set(u.id, u.status));
+
+        // Persist updated statuses to localStorage so badges survive page reloads.
+        this.anonPosts.updateStatuses(updates);
+
+        // Evict approved anonymous posts from local cache — they are now public
+        // and visible to all users. Keeping them in cache would show a stale
+        // "Pending" badge instead of reflecting their real approved state.
+        const approvedIds = updates
+          .filter(u => u.status === 'approved')
+          .map(u => u.id);
+        if (approvedIds.length > 0) {
+          this.anonPosts.evict(approvedIds);
+        }
       }
     }
 
-    // Merge with locally-cached anonymous posts (client-side only).
-    // Posts that have since been approved will be evicted from the local cache automatically.
-    return this.anonPosts.merge(enriched);
+    // Merge with locally-cached anonymous posts (excluding approved ones, which
+    // were just evicted above). Apply fresh statuses in-memory so the UI
+    // reflects the latest state without another localStorage read.
+    const merged = this.anonPosts.merge(enriched);
+    return merged.map(post => {
+      const freshStatus = statusMap.get(post.id);
+      return freshStatus ? { ...post, status: freshStatus as Post['status'] } : post;
+    });
   }
 
 
