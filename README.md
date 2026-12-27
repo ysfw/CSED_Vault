@@ -28,6 +28,10 @@ Single-department academic archive built with Angular 21, Supabase (PostgreSQL, 
 
 Students submit external study resources (links, videos, papers, tools) and advice organized by subject, year group, and optional lecture/unit. Approved submissions surface on subject pages and contribute to the contributor leaderboard, replacing scattered group chats and ad-hoc Drive folders with a moderated archive that persists across student generations.
 
+## Demo
+
+https://github.com/user-attachments/assets/b1e37604-b5a0-41c7-b3c7-127eb5fc69c6
+
 ## Architecture and stack
 
 There is no custom backend server. The Angular 21 SPA talks directly to Supabase using `@supabase/supabase-js` with Google OAuth and Row Level Security (RLS). When a moderator approves a post, a PostgreSQL trigger invokes the `notify-users` Deno Edge Function to dispatch Web Push notifications to subscribed students in the relevant year group.
