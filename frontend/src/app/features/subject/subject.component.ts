@@ -5,7 +5,7 @@ import { PostsService } from '../../core/services/posts.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Subject, Unit, Post, VoteValue } from '../../core/models/types';
-import { PostCardComponent } from '../../shared/post-card/post-card.component';
+import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 
 type ViewMode = 'by-unit' | 'all-posts';
 type SortOrder = 'newest' | 'top';

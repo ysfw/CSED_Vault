@@ -7,7 +7,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { PostsService } from '../../core/services/posts.service';
-import { PostCardComponent } from '../../shared/post-card/post-card.component';
+import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { Post } from '../../core/models/types';
 

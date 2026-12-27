@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Post, VoteValue } from '../../core/models/types';
+import { Post, VoteValue } from '../../../core/models/types';
 
 /**
  * PostCardComponent — shared post display card.

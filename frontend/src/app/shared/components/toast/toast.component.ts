@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { AsyncPipe, NgClass } from '@angular/common';
-import { ToastService } from '../../core/services/toast.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 /** Fixed-position toast notification host rendered in the app shell. */
 @Component({

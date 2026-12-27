@@ -2,7 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@
 import { PostsService } from '../../../core/services/posts.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Post } from '../../../core/models/types';
-import { PostCardComponent } from '../../../shared/post-card/post-card.component';
+import { PostCardComponent } from '../../../shared/components/post-card/post-card.component';
 
 /**
  * PendingQueueComponent — shows pending posts for mod review.
